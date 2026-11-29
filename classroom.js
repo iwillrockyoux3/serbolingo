@@ -1,11 +1,11 @@
 // [SHIELD_DAEMON: VALIDATED] 🛡️
-// classroom.js — Priority 54 & 54.2: "Učionica 2.0" Complete A1–C2 Virtual School & Homeroom Academy
+// classroom.js — Priority 54, 54.2 & 54.3: "Učionica 2.1" Complete Latin-First A1–C2 Virtual School & Homeroom Academy
 // Features:
 //  - Dual-Track Home switcher (Stablo Veština vs Učionica) with 100% synced XP, Gems, Streak, SRS & History
 //  - Full 4-Semester Academy (Osnovna Škola A1 ➔ Gimnazija A2 ➔ Fakultet B1/B2 ➔ Akademija C1/C2): 16 Weeks / 80 Periods
-//  - Lecture-Synced Practice & Pop Quiz (drills the exact Whiteboard words/letters taught today + yesterday recap)
-//  - Interactive Chalkboard: 1.0x/0.75x Speed, Lat/Ćir live script toggle, & Blind Self-Test Flip mode
-//  - Thursday "Izlet / Field Trip" interactive 3-turn roleplay dialogues with Profesorka Ana coaching
+//  - Primary Foundation (v29): 100% Latinica (all 30/30 letters across W1 D1–D3 + Prvo Čitanje bridge), complete 0–1,000 Numbers + Live Builder
+//  - Interactive Chalkboard: 1.0x/0.75x Speed, Blind Self-Test Flip mode, Grammar Mini-Charts & compact Full-Set Grids (7 Days, 12 Months)
+//  - Thursday "Izlet / Field Trip" interactive multi-turn roleplay dialogues with Profesorka Ana coaching
 //  - Wednesday "Veliki Odmor" 60s Recess Speed-Blitz minigame vs classmates for bonus Diamonds
 //  - Test Out of Week (80%+ Skip Exam), Friday Cumulative Exams, Dnevnik Report Cards, Diplomas & Office Hours
 //  - Homeroom Classmates Leaderboard ("Rang Lista Odeljenja" & Đak Generacije honor star)
@@ -13,11 +13,46 @@
 (function () {
     'use strict';
 
-    // ─── ORDERED BEGINNER FILTERS & CURATED LESSON SETS ─────────────
-    const CORE_DIGITS_ORDER = ['jedan', 'dva', 'tri', 'četiri', 'pet', 'šest', 'sedam', 'osam', 'devet', 'deset'];
+    // ─── ORDERED BEGINNER FILTERS & CURATED LESSON SETS (PURE LATIN) ──
+    const LATIN_PART1_ORDER = ['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H', 'I', 'J', 'K'];
+    const LATIN_PART2_ORDER = ['L', 'M', 'N', 'O', 'P', 'R', 'S', 'T', 'U', 'V', 'Z'];
     const SPECIAL_LETTERS_ORDER = ['Č', 'Ć', 'Dž', 'Đ', 'Lj', 'Nj', 'Š', 'Ž'];
-    const LATIN_STARTER_ORDER = ['A', 'B', 'C', 'D', 'E', 'G', 'I', 'J', 'K', 'L', 'M', 'O', 'P', 'R', 'S', 'T', 'U', 'V'];
-    const CYRILLIC_LOOKALIKES_ORDER = ['А', 'В', 'Е', 'Н', 'Р', 'С', 'Т', 'У', 'Х', 'Ј', 'Љ', 'Њ'];
+
+    const FIRST_READING_CARDS = [
+        { id: 'read_1', sr_lat: 'da', en: 'yes', phonetic: 'da (1 syllable)', emoji: '👍', example_sr: 'Da, spreman sam!', example_en: 'Yes, I am ready!' },
+        { id: 'read_2', sr_lat: 'ne', en: 'no / not', phonetic: 'ne (1 syllable)', emoji: '👎', example_sr: 'Ne, hvala lepo.', example_en: 'No, thank you kindly.' },
+        { id: 'read_3', sr_lat: 'ja', en: 'I', phonetic: 'ya (J = y)', emoji: '🙋', example_sr: 'Ja sam Marko.', example_en: 'I am Marko.' },
+        { id: 'read_4', sr_lat: 'pas', en: 'dog', phonetic: 'pahs', emoji: '🐶', example_sr: 'Ovo je mali pas.', example_en: 'This is a small dog.' },
+        { id: 'read_5', sr_lat: 'hleb', en: 'bread', phonetic: 'hleb', emoji: '🍞', example_sr: 'Svež hleb je topao.', example_en: 'Fresh bread is warm.' },
+        { id: 'read_6', sr_lat: 'voda', en: 'water', phonetic: 'vo-da', emoji: '💧', example_sr: 'Hladna voda prija.', example_en: 'Cold water feels good.' },
+        { id: 'read_7', sr_lat: 'kuća', en: 'house / home', phonetic: 'koo-cha (Ć soft)', emoji: '🏠', example_sr: 'Moja kuća je ovde.', example_en: 'My house is here.' },
+        { id: 'read_8', sr_lat: 'čaša', en: 'glass / cup', phonetic: 'cha-sha (Č + Š)', emoji: '🥛', example_sr: 'Jedna čaša vode.', example_en: 'One glass of water.' },
+        { id: 'read_9', sr_lat: 'šuma', en: 'forest', phonetic: 'shoo-ma (Š = sh)', emoji: '🌲', example_sr: 'Šuma je zelena.', example_en: 'The forest is green.' },
+        { id: 'read_10', sr_lat: 'zdravo', en: 'hello', phonetic: 'zdra-vo', emoji: '👋', example_sr: 'Zdravo, prijatelju!', example_en: 'Hello, friend!' }
+    ];
+
+    const NUMBERS_0_10_ORDER = ['nula', 'jedan', 'dva', 'tri', 'četiri', 'pet', 'šest', 'sedam', 'osam', 'devet', 'deset'];
+    const NUMBERS_11_90_ORDER = [
+        'jedanaest', 'dvanaest', 'trinaest', 'četrnaest', 'petnaest', 'šesnaest', 'sedamnaest', 'osamnaest', 'devetnaest',
+        'dvadeset', 'trideset', 'četrdeset', 'pedeset', 'šezdeset', 'sedamdeset', 'osamdeset', 'devedeset'
+    ];
+    const NUMBERS_100_1000_ORDER = ['sto', 'dvesta', 'trista', 'četiristo', 'petsto', 'šeststo', 'sedamsto', 'osamsto', 'devetsto', 'hiljada'];
+
+    const POLITENESS_TIME_CARDS = [
+        { id: 'pol_1', sr_lat: 'molim', en: 'please / you are welcome', phonetic: 'mo-leem', emoji: '🙏', example_sr: 'Jednu vodu, molim Vas.', example_en: 'One water, please.' },
+        { id: 'pol_2', sr_lat: 'hvala', en: 'thank you', phonetic: 'hvah-la', emoji: '💐', example_sr: 'Hvala Vam puno!', example_en: 'Thank you very much!' },
+        { id: 'pol_3', sr_lat: 'izvinite', en: 'excuse me / sorry (formal)', phonetic: 'eez-vee-nee-te', emoji: '🙇', example_sr: 'Izvinite, koliko košta?', example_en: 'Excuse me, how much does it cost?' },
+        { id: 'pol_4', sr_lat: 'izvolite', en: 'here you go / please come in', phonetic: 'eez-vo-lee-te', emoji: '🎁', example_sr: 'Izvolite, sedite!', example_en: 'Here you go / please have a seat!' },
+        { id: 'pol_5', sr_lat: 'danas', en: 'today', phonetic: 'da-nas', emoji: '📅', example_sr: 'Danas učim srpski.', example_en: 'Today I study Serbian.' },
+        { id: 'pol_6', sr_lat: 'sutra', en: 'tomorrow', phonetic: 'soo-tra', emoji: '🌅', example_sr: 'Vidimo se sutra!', example_en: 'See you tomorrow!' },
+        { id: 'pol_7', sr_lat: 'jutro', en: 'morning', phonetic: 'yoo-tro', emoji: '☀️', example_sr: 'Dobro jutro svima!', example_en: 'Good morning everyone!' },
+        { id: 'pol_8', sr_lat: 'koliko košta?', en: 'how much does it cost?', phonetic: 'ko-lee-ko kosh-ta', emoji: '💶', example_sr: 'Izvinite, koliko košta kafa?', example_en: 'Excuse me, how much is coffee?' }
+    ];
+
+    const DAYS_MONTHS_ORDER = [
+        'ponedeljak', 'utorak', 'sreda', 'četvrtak', 'petak', 'subota', 'nedelja',
+        'januar', 'februar', 'mart', 'april', 'maj', 'jun', 'jul', 'avgust', 'septembar', 'oktobar', 'novembar', 'decembar'
+    ];
 
     const BITI_CUSTOM_CARDS = [
         { id: 'biti_1', sr_lat: 'ja sam', sr_cyr: 'ја сам', en: 'I am', phonetic: 'yah sahm', emoji: '🙋', example_sr: 'Ja sam učenik.', example_en: 'I am a student.' },
@@ -40,31 +75,31 @@
             emoji: '🏫',
             weeks: [
                 {
-                    id: 'w1', name: 'Zvuci i Pisma', nameEn: 'Sounds & Alphabet', emoji: '🔤',
+                    id: 'w1', name: 'Puna Latinica i Prvo Čitanje', nameEn: 'Full Latin Alphabet & First Reading', emoji: '🔤',
                     days: [
-                        { id: 'd1', name: 'Pon', nameEn: 'Mon', topic: 'Latinica: Osnovna slova (A–V)', topicEn: 'Latin Alphabet Core Letters (A–V)', categories: ['alphabet'], alphabetMode: 'alphabet_lat_print', letterFilter: LATIN_STARTER_ORDER, focusType: 'alphabet', tipKey: 'alphabet_lat' },
-                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Ćirilica: Azbuka i „zamke“ (В, Н, Р, С)', topicEn: 'Cyrillic Look-Alikes & Azbuka', categories: ['alphabet'], alphabetMode: 'alphabet_cyr_print', letterFilter: CYRILLIC_LOOKALIKES_ORDER, focusType: 'alphabet', tipKey: 'alphabet_cyr' },
+                        { id: 'd1', name: 'Pon', nameEn: 'Mon', topic: 'Latinica 1: Slova A–K (11 slova & samoglasnici)', topicEn: 'Latin Alphabet Pt 1: Letters A–K (11)', categories: ['alphabet'], alphabetMode: 'alphabet_lat_print', letterFilter: LATIN_PART1_ORDER, maxBoardCards: 11, focusType: 'alphabet', tipKey: 'alphabet_lat' },
+                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Latinica 2: Slova L–Z (svih 22 standardna)', topicEn: 'Latin Alphabet Pt 2: Letters L–Z (11)', categories: ['alphabet'], alphabetMode: 'alphabet_lat_print', letterFilter: LATIN_PART2_ORDER, maxBoardCards: 11, focusType: 'alphabet', tipKey: 'alphabet_lat_2' },
                         { id: 'd3', name: 'Sre', nameEn: 'Wed', topic: 'Svih 8 posebnih slova: Č, Ć, Dž, Đ, Lj, Nj, Š, Ž', topicEn: 'All 8 Special Letters: Č, Ć, Dž, Đ, Lj, Nj, Š, Ž', categories: ['alphabet'], alphabetSpecial: true, alphabetMode: 'alphabet_lat_print', letterFilter: SPECIAL_LETTERS_ORDER, maxBoardCards: 8, focusType: 'alphabet', tipKey: 'alphabet_special', isRecess: true },
-                        { id: 'd4', name: 'Čet', nameEn: 'Thu', topic: 'Izlet: Prvo upoznavanje u parku', topicEn: 'Field Trip: First Greetings at the Park', categories: ['basics', 'phrases'], alphabetMode: 'alphabet_lat_print', focusType: 'speaking', tipKey: 'speaking', isFieldTrip: true, sceneKey: 'w1' },
-                        { id: 'd5', name: 'Pet', nameEn: 'Fri', topic: '📝 Nedeljni ispit: Zvuci i Pisma', topicEn: '📝 Weekly Exam: Sounds & Alphabet', categories: ['alphabet', 'basics', 'phrases'], alphabetMode: 'alphabet_cyr_print', isFriday: true, tipKey: 'exam' }
+                        { id: 'd4', name: 'Čet', nameEn: 'Thu', topic: 'Prvo Čitanje (Prve reči) + Izlet u parku', topicEn: 'First Reading Bridge + Field Trip: Park', categories: ['basics', 'phrases'], customCards: FIRST_READING_CARDS, maxBoardCards: 10, alphabetMode: 'alphabet_lat_print', focusType: 'speaking', tipKey: 'reading_bridge', isFieldTrip: true, sceneKey: 'w1' },
+                        { id: 'd5', name: 'Pet', nameEn: 'Fri', topic: '📝 Nedeljni ispit: Svih 30 latiničnih slova i reči', topicEn: '📝 Weekly Exam: All 30 Latin Letters & First Words', categories: ['alphabet', 'basics', 'phrases'], alphabetMode: 'alphabet_lat_print', isFriday: true, tipKey: 'exam' }
                     ]
                 },
                 {
-                    id: 'w2', name: 'Brojevi i Učtivost', nameEn: 'Numbers & Politeness', emoji: '🔢',
+                    id: 'w2', name: 'Brojevi 0–1000 i Učtivost', nameEn: 'Numbers 0–1000 & Politeness', emoji: '🔢',
                     days: [
-                        { id: 'd1', name: 'Pon', nameEn: 'Mon', topic: 'Brojevi 1–10 (Korak po korak)', topicEn: 'Numbers 1–10 (Step by Step)', categories: ['numbers'], wordOrderList: CORE_DIGITS_ORDER, maxBoardCards: 10, focusType: 'vocab', tipKey: 'numbers' },
-                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Veći brojevi (11–1000) i vreme', topicEn: 'Larger Numbers (11–1000) & Time', categories: ['numbers', 'time'], excludeWords: CORE_DIGITS_ORDER, focusType: 'vocab', tipKey: 'time' },
-                        { id: 'd3', name: 'Sre', nameEn: 'Wed', topic: 'Molim, Hvala, Izvinite (Ti vs. Vi)', topicEn: 'Please, Thank You, Excuse Me', categories: ['phrases', 'expressions'], focusType: 'vocab', tipKey: 'politeness', isRecess: true },
-                        { id: 'd4', name: 'Čet', nameEn: 'Thu', topic: 'Izlet: Na kiosku (Koliko košta?)', topicEn: 'Field Trip: At the Kiosk', categories: ['numbers', 'phrases', 'basics'], focusType: 'speaking', tipKey: 'speaking', isFieldTrip: true, sceneKey: 'w2' },
-                        { id: 'd5', name: 'Pet', nameEn: 'Fri', topic: '📝 Nedeljni ispit: Brojevi & Učtivost', topicEn: '📝 Weekly Exam: Numbers & Politeness', categories: ['numbers', 'phrases', 'expressions', 'time'], isFriday: true, tipKey: 'exam' }
+                        { id: 'd1', name: 'Pon', nameEn: 'Mon', topic: 'Brojevi 0–10 (Od nule do deset)', topicEn: 'Numbers 0–10 (Zero to Ten)', categories: ['numbers'], wordOrderList: NUMBERS_0_10_ORDER, maxBoardCards: 11, focusType: 'vocab', tipKey: 'numbers' },
+                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Brojevi 11–19 i Desetice 20–90', topicEn: 'Numbers 11–19 & Tens 20–90', categories: ['numbers'], wordOrderList: NUMBERS_11_90_ORDER, maxBoardCards: 17, focusType: 'vocab', tipKey: 'numbers_tens' },
+                        { id: 'd3', name: 'Sre', nameEn: 'Wed', topic: 'Stotine 100–1000 & Sklapač Brojeva', topicEn: 'Hundreds 100–1000 & Number Builder', categories: ['numbers', 'time'], wordOrderList: NUMBERS_100_1000_ORDER, maxBoardCards: 10, hasNumberBuilder: true, focusType: 'vocab', tipKey: 'numbers_1000', isRecess: true },
+                        { id: 'd4', name: 'Čet', nameEn: 'Thu', topic: 'Učtivost (Molim/Hvala), Vreme & Izlet: Kiosk', topicEn: 'Politeness, Time & Field Trip: At the Kiosk', categories: ['phrases', 'expressions', 'time', 'numbers', 'basics'], customCards: POLITENESS_TIME_CARDS, maxBoardCards: 8, focusType: 'speaking', tipKey: 'politeness', isFieldTrip: true, sceneKey: 'w2' },
+                        { id: 'd5', name: 'Pet', nameEn: 'Fri', topic: '📝 Nedeljni ispit: Brojevi 0–1000 & Učtivost', topicEn: '📝 Weekly Exam: Numbers 0–1000 & Politeness', categories: ['numbers', 'phrases', 'expressions', 'time'], isFriday: true, tipKey: 'exam' }
                     ]
                 },
                 {
                     id: 'w3', name: 'Osnovne Imenice', nameEn: 'Essential Nouns', emoji: '📦',
                     days: [
-                        { id: 'd1', name: 'Pon', nameEn: 'Mon', topic: 'Porodica: mama, otac, brat, sestra', topicEn: 'Family: Mom, Dad, Brother, Sister', categories: ['family'], focusType: 'vocab', tipKey: 'gender' },
-                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Hrana i Piće: hleb, voda, kafa, sir', topicEn: 'Food & Drink: Bread, Water, Coffee, Cheese', categories: ['food', 'food_1'], focusType: 'vocab', tipKey: 'gender' },
-                        { id: 'd3', name: 'Sre', nameEn: 'Wed', topic: 'Životinje i Priroda', topicEn: 'Animals & Nature', categories: ['animals', 'animals_1', 'nature'], focusType: 'vocab', tipKey: 'gender', isRecess: true },
+                        { id: 'd1', name: 'Pon', nameEn: 'Mon', topic: 'Porodica: mama, otac, brat, sestra', topicEn: 'Family: Mom, Dad, Brother, Sister', categories: ['family'], maxBoardCards: 10, focusType: 'vocab', tipKey: 'gender' },
+                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Hrana i Piće: hleb, voda, kafa, sir', topicEn: 'Food & Drink: Bread, Water, Coffee, Cheese', categories: ['food', 'food_1'], maxBoardCards: 10, focusType: 'vocab', tipKey: 'gender' },
+                        { id: 'd3', name: 'Sre', nameEn: 'Wed', topic: 'Životinje i Priroda', topicEn: 'Animals & Nature', categories: ['animals', 'animals_1', 'nature'], maxBoardCards: 10, focusType: 'vocab', tipKey: 'gender', isRecess: true },
                         { id: 'd4', name: 'Čet', nameEn: 'Thu', topic: 'Izlet: U pekari i kod kuće', topicEn: 'Field Trip: At the Bakery & Home', categories: ['food', 'home', 'household'], focusType: 'speaking', tipKey: 'gender', isFieldTrip: true, sceneKey: 'w3' },
                         { id: 'd5', name: 'Pet', nameEn: 'Fri', topic: '📝 Nedeljni ispit: Osnovne Imenice', topicEn: '📝 Weekly Exam: Essential Nouns', categories: ['family', 'food', 'animals', 'home', 'household'], isFriday: true, tipKey: 'exam' }
                     ]
@@ -73,8 +108,8 @@
                     id: 'w4', name: 'Rečenice i Glagol "Biti"', nameEn: 'Sentences & Verb "To Be"', emoji: '✍️',
                     days: [
                         { id: 'd1', name: 'Pon', nameEn: 'Mon', topic: 'Glagol BITI: Ja sam, Ti si, On/Ona je...', topicEn: 'Verb TO BE: Ja sam, Ti si, On/Ona je...', categories: ['pronouns', 'basics'], customCards: BITI_CUSTOM_CARDS, maxBoardCards: 8, focusType: 'grammar', tipKey: 'biti' },
-                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Pitanja i Rečce: Ko? Šta? Gde? Da li?', topicEn: 'Questions & Particles: Who? What? Where?', categories: ['pronouns_interrogative', 'particles', 'pronouns'], focusType: 'grammar', tipKey: 'questions' },
-                        { id: 'd3', name: 'Sre', nameEn: 'Wed', topic: 'Pridevi, Rod i Opisi', topicEn: 'Adjectives, Gender & Descriptions', categories: ['adjectives', 'gender', 'adjectives_appearance'], focusType: 'grammar', tipKey: 'adjectives', isRecess: true },
+                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Pitanja i Rečce: Ko? Šta? Gde? Da li?', topicEn: 'Questions & Particles: Who? What? Where?', categories: ['pronouns_interrogative', 'particles', 'pronouns'], maxBoardCards: 10, focusType: 'grammar', tipKey: 'questions' },
+                        { id: 'd3', name: 'Sre', nameEn: 'Wed', topic: 'Pridevi, Rod i Opisi', topicEn: 'Adjectives, Gender & Descriptions', categories: ['adjectives', 'gender', 'adjectives_appearance'], maxBoardCards: 10, focusType: 'grammar', tipKey: 'adjectives', isRecess: true },
                         { id: 'd4', name: 'Čet', nameEn: 'Thu', topic: 'Izlet: Prva kafa u kafiću', topicEn: 'Field Trip: First Coffee at a Cafe', categories: ['basics', 'phrases', 'food'], focusType: 'speaking', tipKey: 'speaking', isFieldTrip: true, sceneKey: 'w4' },
                         { id: 'd5', name: 'Pet', nameEn: 'Fri', topic: '🎓 Završni ispit Semestra 1', topicEn: '🎓 Semester 1 Final Exam', categories: ['numbers', 'phrases', 'family', 'food', 'pronouns', 'adjectives'], isFriday: true, isFinal: true, tipKey: 'exam' }
                     ]
@@ -91,8 +126,8 @@
                 {
                     id: 'w5', name: 'Boje, Dani i Vreme', nameEn: 'Colors, Days & Weather', emoji: '🌈',
                     days: [
-                        { id: 'd1', name: 'Pon', nameEn: 'Mon', topic: 'Boje: crvena, plava, zelena', topicEn: 'Colors: Red, Blue, Green', categories: ['colors'], focusType: 'vocab', tipKey: 'adjectives' },
-                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Dani u nedelji i meseci', topicEn: 'Days of the Week & Months', categories: ['days', 'months'], focusType: 'vocab', tipKey: 'time' },
+                        { id: 'd1', name: 'Pon', nameEn: 'Mon', topic: 'Boje: crvena, plava, zelena', topicEn: 'Colors: Red, Blue, Green', categories: ['colors'], maxBoardCards: 10, focusType: 'vocab', tipKey: 'adjectives' },
+                        { id: 'd2', name: 'Uto', nameEn: 'Tue', topic: 'Svih 7 dana u nedelji i 12 meseci', topicEn: 'All 7 Days of the Week & 12 Months', categories: ['days', 'months'], wordOrderList: DAYS_MONTHS_ORDER, maxBoardCards: 19, focusType: 'vocab', tipKey: 'time' },
                         { id: 'd3', name: 'Sre', nameEn: 'Wed', topic: 'Vremenska prognoza', topicEn: 'Weather Forecast', categories: ['weather', 'adjectives_weather'], focusType: 'vocab', tipKey: 'vocab', isRecess: true },
                         { id: 'd4', name: 'Čet', nameEn: 'Thu', topic: 'Izlet: Planiranje vikenda', topicEn: 'Field Trip: Planning the Weekend', categories: ['weather', 'days', 'time'], focusType: 'speaking', tipKey: 'speaking', isFieldTrip: true, sceneKey: 'w5' },
                         { id: 'd5', name: 'Pet', nameEn: 'Fri', topic: '📝 Nedeljni ispit: Boje & Vreme', topicEn: '📝 Weekly Exam: Colors & Weather', categories: ['colors', 'days', 'months', 'weather'], isFriday: true, tipKey: 'exam' }
@@ -428,7 +463,7 @@
                 { npcSr: 'Hoćeš li još sarmu i domaću kafu uz muziku?', npcEn: 'Would you like more sarma and domestic coffee with live music?', options: [
                     { text: 'Naravno, brate! Sarma je fantastična!', en: 'Of course, bro! The sarma is fantastic!', score: 1, coachSr: 'Pravi balkanski duh!', coachEn: 'True Balkan hospitality spirit!' },
                     { text: 'Sutra idem u apoteku.', en: 'Tomorrow I go to pharmacy.', score: 0, coachSr: 'Uživaj u gostoprimstvu!', coachEn: 'Respond warmly to the host!' },
-                    { text: 'Ne znam ćirilicu.', en: "I don't know Cyrillic.", score: 0, coachSr: 'Prihvati domaću kafu sa „Naravno!“', coachEn: 'Accept gracefully!' }
+                    { text: 'Ne volim kafu ni muziku.', en: "I don't like coffee or music.", score: 0, coachSr: 'Prihvati domaću kafu sa „Naravno!“', coachEn: 'Accept gracefully!' }
                 ]}
             ]
         },
@@ -545,6 +580,7 @@
     let _modalMode = null; // 'period' | 'summary' | 'recess'
     let _blitzTimer = null;
     let _blitzState = null;
+    let _builderVal = 365;
 
     // ─── STATE HELPERS ──────────────────────────────────────────────
     const getAppState = () => {
@@ -588,13 +624,7 @@
         return st.settings.learningDirection !== 'en_to_sr';
     };
 
-    const useCyrillicOnBoard = () => {
-        const cs = getState();
-        if (cs.boardScript === 'cyrillic') return true;
-        if (cs.boardScript === 'latin') return false;
-        const st = getAppState();
-        return !!(st && st.settings && (st.settings.script === 'cyrillic' || st.settings.appLanguage === 'sr_cyr'));
-    };
+    const useCyrillicOnBoard = () => false; // Učionica teaches 100% Latinica script
 
     const localizeSr = (latText, cyrText) => {
         if (!useCyrillicOnBoard()) return latText || '';
@@ -727,14 +757,46 @@
                 }
             }
         }
-        return list;
+        const dedup = [];
+        const seenSrKey = new Set();
+        for (const item of list) {
+            const k = (item && item.sr_lat ? item.sr_lat : '').trim().toLowerCase();
+            if (k && !seenSrKey.has(k)) {
+                seenSrKey.add(k);
+                dedup.push(item);
+            }
+        }
+        return dedup;
+    };
+
+    const numberToSerbian = (num) => {
+        const n = Math.max(0, Math.min(1000, Math.floor(Number(num) || 0)));
+        if (n === 0) return 'nula';
+        if (n === 1000) return 'hiljada';
+        const ones = ['', 'jedan', 'dva', 'tri', 'četiri', 'pet', 'šest', 'sedam', 'osam', 'devet'];
+        const teens = ['deset', 'jedanaest', 'dvanaest', 'trinaest', 'četrnaest', 'petnaest', 'šesnaest', 'sedamnaest', 'osamnaest', 'devetnaest'];
+        const tens = ['', '', 'dvadeset', 'trideset', 'četrdeset', 'pedeset', 'šezdeset', 'sedamdeset', 'osamdeset', 'devedeset'];
+        const hundreds = ['', 'sto', 'dvesta', 'trista', 'četiristo', 'petsto', 'šeststo', 'sedamsto', 'osamsto', 'devetsto'];
+        const h = Math.floor(n / 100);
+        const rem = n % 100;
+        const parts = [];
+        if (h > 0) parts.push(hundreds[h]);
+        if (rem >= 10 && rem < 20) {
+            parts.push(teens[rem - 10]);
+        } else {
+            const t = Math.floor(rem / 10);
+            const o = rem % 10;
+            if (t >= 2) parts.push(tens[t]);
+            if (o > 0) parts.push(ones[o]);
+        }
+        return parts.join(' ');
     };
 
     const getWhiteboardCardsForDay = (day, defaultCount = 6) => {
         const isSr = isSerbianUI();
         const count = day.maxBoardCards || defaultCount;
 
-        // Curated cards (e.g. Week 4 Day 1 Glagol "BITI")
+        // Curated cards (e.g. Week 1 Day 4 Prvo Čitanje, Week 4 Day 1 Glagol "BITI")
         if (Array.isArray(day.customCards) && day.customCards.length > 0) {
             return day.customCards.slice(0, count).map(e => ({
                 id: e.id,
@@ -747,10 +809,9 @@
             }));
         }
 
-        // Authentic Alphabet days (fixed: shows ALL 8 special letters when alphabetSpecial, or exact letterFilter)
+        // Authentic Latin Alphabet days (100% Latinica, full set up to count)
         if (day.focusType === 'alphabet' && typeof window !== 'undefined' && window.ALPHABET_DATA) {
-            const isCyr = day.alphabetMode && day.alphabetMode.includes('cyr');
-            const pool = isCyr ? window.ALPHABET_DATA.cyrillic : window.ALPHABET_DATA.latin;
+            const pool = window.ALPHABET_DATA.latin;
             let chosen = [];
             if (Array.isArray(day.letterFilter) && day.letterFilter.length) {
                 chosen = day.letterFilter.map(u => pool.find(l => l.upper === u)).filter(Boolean);
@@ -765,9 +826,9 @@
                 phonetic: l.sound || '',
                 emoji: l.emoji || '🔤',
                 isAlphabet: true,
-                isCyrillic: isCyr,
+                isCyrillic: false,
                 rawLetter: l,
-                badge: l.latinUpper ? `Ćir: ${l.upper} = Lat: ${l.latinUpper}` : `${l.upper} / ${l.lower}`
+                badge: `${l.upper} / ${l.lower}`
             }));
         }
 
@@ -809,18 +870,45 @@
         }));
     };
 
+    const GRAMMAR_MINI_TABLES = {
+        alphabet_lat: [['Samoglasnici (Vowels)', 'A • E • I • O • U'], ['C vs K vs J', 'C=[ts] • K=[k] • J=[y]']],
+        alphabet_lat_2: [['Oštri suglasnici', 'L, M, N, P, R, S, T, V, Z'], ['R (kotrljajuće)', 'Reka, Ruka, Zdravo']],
+        alphabet_special: [['Tvrdo vs Meko', 'Č (čokolada) vs Ć (kuća)'], ['Dž vs Đ', 'Dž (džem) vs Đ (đak)'], ['Digrafi (1 glas)', 'Lj (ljubav) • Nj (njiva)'], ['Š vs Ž', 'Š (šuma) • Ž (žena)']],
+        numbers_tens: [['11–19 (-naest)', 'jeda-naest, četr-naest, pet-naest'], ['20–90 (-deset)', 'dvadeset, trideset, šezdeset']],
+        numbers_1000: [['24 = 20 + 4', 'dvadeset četiri'], ['150 = 100 + 50', 'sto pedeset'], ['365 = 300+60+5', 'trista šezdeset pet']],
+        biti: [['Ja / Ti / On', 'ja sam • ti si • on je'], ['Mi / Vi / Oni', 'mi smo • vi ste • oni su'], ['Negacija', 'nisam • nisi • nije • nismo']],
+        questions: [['Da / Ne pitanje', 'Da li...? / Je l’...?'], ['Upitne reči', 'Ko? • Šta? • Gde? • Kad?']],
+        gender: [['Muški (suglasnik)', 'brat, pas, hleb'], ['Ženski (-a)', 'mama, voda, kuća'], ['Srednji (-o / -e)', 'dete, mleko, more']],
+        adjectives: [['Muški rod', 'dobar čovek, lep grad'], ['Ženski rod (-a)', 'dobra žena, lepa kuća'], ['Srednji rod (-o)', 'dobro jutro, lepo selo']],
+        verbs: [['Ja (-m)', 'radim, učim, pijem'], ['Ti (-š) / On (-)', 'radiš, učiš • radi, uči']],
+        cases_1: [['Nominativ (Ko/Šta)', 'voda • kuća • kafa'], ['Akuzativ (-a ➔ -u)', 'pijem vod<b>u</b> • vidim kuć<b>u</b>']],
+        cases_gen: [['Posle bez / od / iz', 'čaša vod<b>e</b> • bez šećer<b>a</b>'], ['Poreklo', 'iz Beograd<b>a</b> • iz Srbij<b>e</b>']],
+        cases_dat: [['Muški (+ -u)', 'brat ➔ brat<b>u</b>, pas ➔ ps<b>u</b>'], ['Ženski (-a ➔ -i)', 'mama ➔ mam<b>i</b>, Ana ➔ An<b>i</b>']],
+        cases_loc: [['U / Na + Lokativ', 'u grad<b>u</b> (m) • u kuć<b>i</b> (ž)'], ['Srednji rod', 'u sel<b>u</b> • na mor<b>u</b>']],
+        cases_inst: [['Sa + Instrumental', 'sa prijatelj<b>em</b> • sa mam<b>om</b>'], ['Prevoz (-om)', 'autobus<b>om</b> • voz<b>om</b>']],
+        cases_voc: [['Dozivanje (Ej!)', 'Brat ➔ Brat<b>e</b>! • Drug ➔ Druž<b>e</b>!'], ['Ženski / Formalno', 'Mama ➔ Mam<b>o</b>! • Profesor<b>e</b>!']],
+        past: [['Muški (-o)', 'radi<b>o</b> sam • bi<b>o</b> sam'], ['Ženski (-la)', 'radi<b>la</b> sam • bi<b>la</b> sam'], ['Množina (-li)', 'radi<b>li</b> smo • iš<b>li</b> su']],
+        future: [['Bez zamenice', 'radi<b>ću</b> • i<b>ći ću</b>'], ['Sa zamenicom', 'ja <b>ću raditi</b> • mi <b>ćemo ići</b>']],
+        imperative: [['Ti (Neformalno)', 'Dođ<b>i</b>! • Čekaj! • Uč<b>i</b>!'], ['Vi (Formalno)', 'Dođ<b>ite</b>! • Izvol<b>ite</b>!']],
+        conditional: [['Učtiva želja', 'Ja <b>bih</b> hteo / htela...'], ['Svi oblici', 'bih • bi • bismo • biste']],
+        aspects: [['Nesvršeni (proces)', 'čitati • pisati • raditi'], ['Svršeni (cilj)', '<b>pro</b>čitati • <b>na</b>pisati • <b>u</b>raditi']]
+    };
+
     const getGrammarCalloutHtml = (day, isSr) => {
         const key = day.tipKey || day.focusType || 'vocab';
         const tips = {
-            alphabet_lat: { title: isSr ? 'Pravilo srpskog pisma' : 'Serbian Orthography', body: isSr ? '„Piši kao što govoriš“ — srpska latinica ima 30 slova i svako slovo ima tačno jedan zvuk!' : '"Write as you speak" — every Serbian Latin letter has one consistent sound!' },
-            alphabet_cyr: { title: isSr ? 'Ćirilica i „lažni prijatelji“' : 'Cyrillic False Friends', body: isSr ? 'Pazi na slova koja liče na latinicu: <b>В = V</b>, <b>Н = N</b>, <b>Р = R</b>, <b>С = S</b>, <b>Х = H</b>, <b>Ј = J</b>!' : 'Watch look-alikes: <b>В = V</b>, <b>Н = N</b>, <b>Р = R</b>, <b>С = S</b>, <b>Х = H</b>, <b>Ј = J</b>!' },
-            alphabet_special: { title: isSr ? 'Svih 8 posebnih glasova' : 'All 8 Special Serbian Letters', body: isSr ? '<b>Č</b> (tvrdo) vs <b>Ć</b> (meko) • <b>Dž</b> vs <b>Đ</b> • <b>Lj</b> & <b>Nj</b> (jedan glas!) • <b>Š</b> (sh) & <b>Ž</b> (measure).' : '<b>Č</b> vs <b>Ć</b> • <b>Dž</b> vs <b>Đ</b> • <b>Lj</b> & <b>Nj</b> (single letters) • <b>Š</b> ("sh") & <b>Ž</b> ("s" in measure).' },
+            alphabet_lat: { title: isSr ? 'Deo 1 (A–K) & 5 Samoglasnika' : 'Part 1 (A–K) & 5 Crisp Vowels', body: isSr ? '„Piši kao što govoriš“ — svih 5 samoglasnika (<b>A, E, I, O, U</b>) zvuče čisto. Pazi: <b>C = ts</b> (<i>cipela</i>), <b>J = y</b> (<i>jabuka</i>)!' : '"Write as you speak" — vowels <b>A, E, I, O, U</b> never reduce! Note: <b>C = ts</b>, <b>J = y</b> ("yes").' },
+            alphabet_lat_2: { title: isSr ? 'Deo 2 (L–Z): Sva 22 standardna slova' : 'Part 2 (L–Z): Completing 22 Core Letters', body: isSr ? 'Uz slova <b>L–Z</b> sada znaš sva 22 osnovna latinična slova (uključujući <b>F, H, N, Z</b>)!' : 'Combining <b>L–Z</b> with <b>A–K</b> gives all 22 standard Latin letters — <b>R</b> is rolled cleanly!' },
+            alphabet_special: { title: isSr ? 'Svih 8 posebnih glasova (30/30!)' : 'All 8 Special Serbian Letters (30/30!)', body: isSr ? '<b>Č</b> (tvrdo) vs <b>Ć</b> (meko) • <b>Dž</b> vs <b>Đ</b> • <b>Lj</b> & <b>Nj</b> (jedan glas!) • <b>Š</b> (sh) & <b>Ž</b> (measure).' : '<b>Č</b> vs <b>Ć</b> • <b>Dž</b> vs <b>Đ</b> • <b>Lj</b> & <b>Nj</b> (single letters) • <b>Š</b> ("sh") & <b>Ž</b> ("s" in measure).' },
+            reading_bridge: { title: isSr ? 'Prvo Čitanje: Slovo + Slovo = Reč!' : 'Reading Bridge: Letters into Real Words', body: isSr ? 'Sada kada znaš svih 30 latiničnih slova, čitaj slog po slog: <b>ku-ća</b>, <b>ča-ša</b>, <b>zdra-vo</b>!' : 'Now that you know all 30 letters, sound out syllable by syllable: <b>ku-ća</b>, <b>ča-ša</b>, <b>zdra-vo</b>!' },
             biti: { title: isSr ? 'Glagol BITI (To Be) + Negacija' : 'Verb BITI (To Be) + Negation', body: isSr ? '<b>sam, si, je, smo, ste, su</b>. Negacija dodaje <b>ni-</b>: <i>nisam, nisi, nije, nismo, niste, nisu</i>!' : '<b>sam, si, je, smo, ste, su</b>. Negation prefixes <b>ni-</b>: <i>nisam, nisi, nije, nismo...</i>' },
             questions: { title: isSr ? 'Upitne reči & Da li' : 'Question Words & Da li', body: isSr ? 'Da/Ne pitanja počinju sa <b>„Da li...?”</b> ili <b>„Je l’...?”</b>; za podatke koristimo <i>Ko, Šta, Gde, Kad</i>.' : 'Yes/No questions start with <b>"Da li...?"</b>; info questions use <i>Ko, Šta, Gde, Kad</i>.' },
             adjectives: { title: isSr ? 'Slaganje prideva po rodu' : 'Adjective Gender Agreement', body: isSr ? 'Muški: <b>dobar</b> čovek • Ženski: <b>dobra</b> kuća • Srednji: <b>dobro</b> jutro.' : 'Masc: <b>dobar</b> • Fem (-a): <b>dobra</b> • Neut (-o): <b>dobro</b>.' },
             gender: { title: isSr ? 'Tri roda imenica' : 'Three Noun Genders', body: isSr ? 'Muški rod na suglasnik (<i>brat</i>), ženski na <b>-a</b> (<i>mama, voda</i>), srednji na <b>-o/-e</b> (<i>dete, mleko</i>).' : 'Masculine: consonant (<i>brat</i>), Feminine: <b>-a</b> (<i>mama</i>), Neuter: <b>-o/-e</b> (<i>mleko</i>).' },
-            numbers: { title: isSr ? 'Brojevi i padež' : 'Numbers & Case Harmony', body: isSr ? '<b>1</b> = Nominativ (<i>jedan pas</i>), <b>2–4</b> = Genitiv jednine (<i>dva psa</i>), <b>5+</b> = Genitiv množine (<i>pet pasa</i>).' : '<b>1</b> uses singular (<i>jedan pas</i>); <b>2–4</b> use genitive sg; <b>5+</b> use genitive pl!' },
-            politeness: { title: isSr ? 'Ti vs. Vi (Persiranje)' : 'Informal "Ti" vs Formal "Vi"', body: isSr ? 'Prijateljima kažemo <b>Ti</b> (<i>Hvala ti</i>), a u radnjama i starijima <b>Vi</b> (<i>Izvinite, hvala Vam</i>).' : 'Use <b>Ti</b> with peers and <b>Vi</b> in shops/formal settings.' },
+            numbers: { title: isSr ? 'Brojevi 0–10 i padež' : 'Numbers 0–10 & Case Harmony', body: isSr ? 'Počni od <b>nule (0)</b>! <b>1</b> = Nominativ (<i>jedan pas</i>), <b>2–4</b> = <i>dva psa</i>, <b>5+</b> = <i>pet pasa</i>.' : 'Start from <b>nula (0)</b>! <b>1</b> singular (<i>jedan pas</i>), <b>2–4</b> (<i>dva psa</i>), <b>5+</b> (<i>pet pasa</i>).' },
+            numbers_tens: { title: isSr ? 'Pravilo za 11–19 (-naest) i 20–90 (-deset)' : 'Pattern for 11–19 (-naest) & 20–90 (-deset)', body: isSr ? 'Brojevi <b>11–19</b> završavaju na <b>-naest</b> (<i>dvanaest, petnaest</i>), a desetice <b>20–90</b> na <b>-deset</b>!' : 'Numbers <b>11–19</b> end in <b>-naest</b> ("-teen"), and tens <b>20–90</b> end in <b>-deset</b>!' },
+            numbers_1000: { title: isSr ? 'Kako napraviti SVAKI broj do 1.000!' : 'Build ANY Number 0–1,000!', body: isSr ? 'Samo spoji reči s leva na desno bez „i“: <b>300 (trista) + 60 (šezdeset) + 5 (pet) = trista šezdeset pet</b>! Probaj sklapač ispod 👇' : 'Just chain hundreds + tens + ones left-to-right (no "and"): <b>365 = trista šezdeset pet</b>! Try the live builder below 👇' },
+            politeness: { title: isSr ? 'Ti vs. Vi (Persiranje) & Vreme' : 'Informal "Ti" vs Formal "Vi" & Time', body: isSr ? 'Prijateljima kažemo <b>Ti</b> (<i>Hvala ti</i>), a u radnjama i starijima <b>Vi</b> (<i>Izvinite, hvala Vam</i>).' : 'Use <b>Ti</b> with peers and <b>Vi</b> in shops/formal settings.' },
             verbs: { title: isSr ? 'Sadašnje vreme (-m)' : 'Present Tense Endings', body: isSr ? 'Prvo lice jednine (Ja) skoro uvek završava na <b>-m</b>: <i>radim, spavam, pijem, učim</i>!' : 'First-person singular ends in <b>-m</b>: <i>radim, spavam, pijem</i> (pronoun optional!).' },
             cases_1: { title: isSr ? 'Nominativ (Ko?) vs Akuzativ (Koga/Šta?)' : 'Nominative vs Accusative', body: isSr ? 'Ženski rod na <b>-a</b> u Akuzativu postaje <b>-u</b>: <i>Vidim kuć<b>u</b>, čitam knjig<b>u</b>, pijem vod<b>u</b>!</i>' : 'Feminine <b>-a</b> nouns become <b>-u</b> in Accusative: <i>Vidim kuć<b>u</b>, pijem vod<b>u</b>!</i>' },
             cases_gen: { title: isSr ? 'Genitiv: Porekla, Količine & „Bez/Od“' : 'Genitive: "Of", Origin & Without', body: isSr ? 'Čaša vod<b>e</b> (ž. -a ➔ -e), komad hleb<b>a</b> (m. + -a). Uvek ide posle <i>bez, od, do, iz, kod</i>!' : 'Feminine <b>-a ➔ -e</b> (<i>čaša vod<b>e</b></i>), masculine <b>+ -a</b>. Always follows <i>bez, od, iz, kod</i>!' },
@@ -839,13 +927,24 @@
             nuance: { title: isSr ? 'C2 Nijanse & Idiomi' : 'C2 Idioms & Discourse Markers', body: isSr ? 'Povezuj misli sa <i>s druge strane, uzeti u obzir, zapravo</i> i idiome koristi kao prirodan začin govora.' : 'Connect complex points with <i>s druge strane</i> ("on the other hand") & <i>uzeti u obzir</i>!' },
             speaking: { title: isSr ? 'Savet za izgovor' : 'Pronunciation Tip', body: isSr ? 'Svih 5 samoglasnika (A, E, I, O, U) izgovaraju se jasno i čisto bez skraćivanja.' : 'Keep all 5 vowels (A, E, I, O, U) crisp and clear!' },
             exam: { title: isSr ? 'Pravila ispita & Preskoka' : 'Exam & Test-Out Rules', body: isSr ? 'Dijamantska pomoć (💡) je zaključana tokom ispita. Redovan prolaz: 60%+ • Preskok nedelje: 80%+.' : 'Diamond hints (💡) are locked during exams. Passing: 60%+ • Week Test-Out: 80%+.' },
-            vocab: { title: isSr ? 'Aktivno pamćenje reči' : 'Active Vocabulary Tip', body: isSr ? 'Koristi „🙈 Kviz na tabli“ i „🐢 0.75x“ pre nego što pokreneš vežbu!' : 'Try "🙈 Hide Meanings" and "🐢 0.75x" on the board before starting practice!' }
+            vocab: { title: isSr ? 'Aktivno pamćenje reči' : 'Active Vocabulary Tip', body: isSr ? 'Koristi „🙈“ i „🐢 0.75x“ na tabli pre nego što pokreneš vežbu!' : 'Try "🙈" (Hide Meanings) and "🐢 0.75x" on the board before starting practice!' }
         };
         const t = tips[key] || tips.vocab;
+        const rows = GRAMMAR_MINI_TABLES[key] || null;
+        const tableHtml = rows ? `
+            <div class="mt-2.5 grid grid-cols-1 sm:grid-cols-2 gap-1.5">
+                ${rows.map(([label, val]) => `
+                    <div class="bg-white/80 dark:bg-slate-800/80 border border-amber-200/80 dark:border-amber-700/50 rounded-lg px-2.5 py-1.5 min-w-0">
+                        <p class="text-[9px] font-black text-amber-700 dark:text-amber-400 uppercase tracking-wide truncate">${label}</p>
+                        <p class="text-[11px] font-bold text-slate-800 dark:text-slate-100 break-words">${val}</p>
+                    </div>`).join('')}
+            </div>` : '';
+
         return `
             <div class="mt-3 bg-amber-50 dark:bg-amber-950/40 border border-amber-300 dark:border-amber-700/70 rounded-xl p-3 text-left">
                 <p class="text-[10px] font-black text-amber-600 dark:text-amber-400 uppercase tracking-wider mb-1">💡 ${t.title}</p>
                 <p class="text-xs font-medium text-amber-900 dark:text-amber-100 leading-relaxed">${t.body}</p>
+                ${tableHtml}
             </div>`;
     };
 
@@ -961,19 +1060,20 @@
         if (boardCards && boardCards.length && !day.isFriday) {
             const pEntries = Array.isArray(prevCards) ? prevCards.map(c => c && c.rawEntry).filter(Boolean) : [];
             const pLetters = Array.isArray(prevCards) ? prevCards.map(c => c && c.rawLetter).filter(Boolean) : [];
-            const hasRecap = !day.alphabetSpecial && (day.focusType === 'alphabet' ? pLetters.length > 0 : pEntries.length > 0);
-            const mainTarget = hasRecap ? Math.max(count - 1, 1) : count;
 
             if (day.focusType === 'alphabet' && typeof window !== 'undefined' && window.ALPHABET_DATA) {
                 const letters = boardCards.map(c => c.rawLetter).filter(Boolean);
-                const isCyr = !!(day.alphabetMode && day.alphabetMode.includes('cyr'));
-                questions = questions.concat(buildAlphabetQuestionsForLetters(qe, letters, isCyr, mainTarget, allowVoice));
+                const fullLetterDrill = count >= letters.length;
+                const hasRecap = !day.alphabetSpecial && !fullLetterDrill && pLetters.length > 0;
+                const mainTarget = hasRecap ? Math.max(count - 1, 1) : count;
+                questions = questions.concat(buildAlphabetQuestionsForLetters(qe, letters, false, mainTarget, allowVoice));
                 if (hasRecap && questions.length < count) {
-                    const recapCyr = !!(/[А-Яа-яЉЊЂЋЏЈ]/.test(pLetters[0].upper || ''));
-                    questions = questions.concat(buildAlphabetQuestionsForLetters(qe, [pLetters[0]], recapCyr, 1, allowVoice));
+                    questions = questions.concat(buildAlphabetQuestionsForLetters(qe, [pLetters[0]], false, 1, allowVoice));
                 }
             } else {
                 const entriesPool = getSeedEntriesForCategories(cats, day);
+                const hasRecap = pEntries.length > 0;
+                const mainTarget = hasRecap ? Math.max(count - 1, 1) : count;
                 questions = questions.concat(buildQuestionsFromBoardCards(qe, boardCards, entriesPool, mainTarget, allowVoice));
                 if (hasRecap && questions.length < count && qe) {
                     const seedPool = (typeof window !== 'undefined' && Array.isArray(window.SEED_DATA)) ? window.SEED_DATA : pEntries;
@@ -1534,14 +1634,94 @@
 
     const toggleBoardScript = () => {
         const cs = getState();
-        cs.boardScript = useCyrillicOnBoard() ? 'latin' : 'cyrillic';
+        cs.boardScript = 'latin';
         save();
-        if (typeof TouchHaptics !== 'undefined') TouchHaptics.vibrate('tap');
-        if (_session && _session.day) {
-            _session.boardCards = getWhiteboardCardsForDay(_session.day, 6);
-            if (_session.phase === 1) renderPhase();
-        }
         return cs.boardScript;
+    };
+
+    const getPracticeQuestionCount = (day) => {
+        if (!day) return 5;
+        if (day.focusType === 'alphabet') return Math.min(day.maxBoardCards || 8, 8);
+        if (day.maxBoardCards && day.maxBoardCards >= 10) return 7;
+        return 5;
+    };
+
+    const getQuizQuestionCount = (day) => {
+        if (!day) return 5;
+        if (day.isFriday) return 10;
+        if (day.focusType === 'alphabet') return day.maxBoardCards || 8;
+        if (day.maxBoardCards && day.maxBoardCards >= 10) return 7;
+        return 5;
+    };
+
+    const getNumberBreakdown = (n) => {
+        if (n === 0) return '0 = nula';
+        if (n === 1000) return '1,000 = hiljada';
+        const h = Math.floor(n / 100) * 100;
+        const rem = n % 100;
+        if (rem >= 10 && rem < 20) {
+            return [h > 0 ? `${h} (${numberToSerbian(h)})` : '', `${rem} (${numberToSerbian(rem)})`].filter(Boolean).join(' + ');
+        }
+        const t = Math.floor(rem / 10) * 10;
+        const o = rem % 10;
+        return [h, t, o].filter(x => x > 0).map(x => `${x} (${numberToSerbian(x)})`).join(' + ');
+    };
+
+    const setBuilderNumber = (num) => {
+        _builderVal = Math.max(0, Math.min(1000, Math.floor(Number(num) || 0)));
+        if (_session && _session.phase === 1 && _session.day && _session.day.hasNumberBuilder) {
+            const valEl = document.getElementById('classroom-num-builder-val');
+            const wordEl = document.getElementById('classroom-num-builder-word');
+            const partEl = document.getElementById('classroom-num-builder-parts');
+            if (valEl && wordEl && partEl) {
+                valEl.textContent = String(_builderVal);
+                wordEl.textContent = numberToSerbian(_builderVal);
+                partEl.textContent = getNumberBreakdown(_builderVal);
+            } else {
+                renderPhase();
+            }
+        }
+        return _builderVal;
+    };
+
+    const stepBuilderNumber = (delta) => setBuilderNumber((_builderVal || 0) + delta);
+
+    const speakBuilderNumber = () => {
+        const phrase = numberToSerbian(_builderVal || 0);
+        if (window.app && typeof window.app.speakPhrase === 'function') {
+            window.app.speakPhrase(phrase, 'sr-RS', getAudioSpeed());
+        }
+        if (typeof TouchHaptics !== 'undefined') TouchHaptics.vibrate('tap');
+        return phrase;
+    };
+
+    const renderNumberBuilderHtml = (isSr) => {
+        const val = _builderVal;
+        const words = numberToSerbian(val);
+        const parts = getNumberBreakdown(val);
+        const presets = [24, 58, 150, 365, 742, 999];
+        return `
+            <div class="mt-3 bg-indigo-50 dark:bg-indigo-950/40 border-2 border-indigo-300 dark:border-indigo-700/70 rounded-xl p-3 text-left">
+                <div class="flex items-center justify-between gap-2 mb-2">
+                    <span class="text-[10px] font-black text-indigo-600 dark:text-indigo-300 uppercase tracking-wider">🧮 ${isSr ? 'Interaktivni Sklapač Brojeva (0–1.000)' : 'Interactive Number Builder (0–1,000)'}</span>
+                    <button type="button" onclick="ClassroomEngine.speakBuilderNumber()" aria-label="Speak Number" class="w-8 h-8 rounded-lg bg-indigo-500 text-white flex items-center justify-center text-sm active:scale-90 cursor-pointer shadow-sm">🔊</button>
+                </div>
+                <div class="bg-white dark:bg-slate-800 rounded-xl p-2.5 border border-indigo-200 dark:border-indigo-700 flex items-center justify-between gap-2 mb-2">
+                    <span id="classroom-num-builder-val" class="text-2xl font-black text-indigo-600 dark:text-indigo-300 shrink-0 px-1">${val}</span>
+                    <div class="flex-1 min-w-0 text-right">
+                        <p id="classroom-num-builder-word" class="text-sm font-black text-slate-800 dark:text-white break-words">${escHtml(words)}</p>
+                        <p id="classroom-num-builder-parts" class="text-[10px] font-bold text-slate-400 break-words">${escHtml(parts)}</p>
+                    </div>
+                </div>
+                <div class="flex flex-wrap gap-1 mb-2">
+                    ${[-100, -10, -1, 1, 10, 100].map(d => `
+                        <button type="button" onclick="ClassroomEngine.stepBuilderNumber(${d})" class="flex-1 min-w-[44px] py-1 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-[11px] font-black text-indigo-700 dark:text-indigo-200 active:scale-95 cursor-pointer">${d > 0 ? `+${d}` : d}</button>`).join('')}
+                </div>
+                <div class="flex flex-wrap gap-1">
+                    ${presets.map(p => `
+                        <button type="button" onclick="ClassroomEngine.setBuilderNumber(${p})" class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-[10px] font-black text-indigo-700 dark:text-indigo-200 active:scale-95 cursor-pointer">${p}</button>`).join('')}
+                </div>
+            </div>`;
     };
 
     const peekBoardCard = (idx) => {
@@ -1626,18 +1806,18 @@
             const cards = _session.boardCards || [];
             const isSlow = getAudioSpeed() === 0.75;
             const isBlind = !!cs.boardBlind;
-            const isCyr = useCyrillicOnBoard();
+            const useCompactGrid = cards.length >= 9;
 
             const cardsHtml = cards.map((w, idx) => `
-                <div onclick="${isBlind ? `ClassroomEngine.peekBoardCard(${idx})` : ''}" class="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl p-3 flex items-center gap-3 shadow-sm text-left ${isBlind ? 'cursor-pointer' : ''}">
-                    <div class="w-10 h-10 shrink-0 rounded-xl bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center text-xl">${escHtml(w.emoji || '📝')}</div>
+                <div onclick="${isBlind ? `ClassroomEngine.peekBoardCard(${idx})` : ''}" class="bg-white dark:bg-slate-800 border-2 border-slate-200 dark:border-slate-700 rounded-xl ${useCompactGrid ? 'p-2.5 gap-2' : 'p-3 gap-3'} flex items-center shadow-sm text-left min-w-0 ${isBlind ? 'cursor-pointer' : ''}">
+                    <div class="${useCompactGrid ? 'w-8 h-8 text-base rounded-lg' : 'w-10 h-10 text-xl rounded-xl'} shrink-0 bg-blue-100 dark:bg-blue-900/50 flex items-center justify-center">${escHtml(w.emoji || '📝')}</div>
                     <div class="flex-1 min-w-0">
-                        <p class="text-sm font-black text-slate-800 dark:text-white break-words">${escHtml(w.sr)}</p>
-                        <p id="wb-meaning-${idx}" class="text-xs text-blue-600 dark:text-blue-400 font-bold break-words transition-all ${isBlind ? 'blur-sm select-none' : ''}">${escHtml(w.en)}</p>
-                        ${w.phonetic ? `<p class="text-[10px] text-slate-400 italic">[${escHtml(w.phonetic)}]</p>` : ''}
+                        <p class="${useCompactGrid ? 'text-xs' : 'text-sm'} font-black text-slate-800 dark:text-white break-words">${escHtml(w.sr)}</p>
+                        <p id="wb-meaning-${idx}" class="${useCompactGrid ? 'text-[11px]' : 'text-xs'} text-blue-600 dark:text-blue-400 font-bold break-words transition-all ${isBlind ? 'blur-sm select-none' : ''}">${escHtml(w.en)}</p>
+                        ${w.phonetic ? `<p class="text-[10px] text-slate-400 italic truncate">[${escHtml(w.phonetic)}]</p>` : ''}
                         ${w.badge ? `<p class="text-[10px] font-bold text-indigo-500">${escHtml(w.badge)}</p>` : ''}
                     </div>
-                    <button type="button" data-speak="${escHtml(w.speakText)}" onclick="event.stopPropagation(); ClassroomEngine.speakFromEl(this)" aria-label="Listen" class="w-9 h-9 shrink-0 rounded-xl bg-blue-50 dark:bg-blue-900/40 flex items-center justify-center text-base active:scale-90 transition-transform cursor-pointer">🔊</button>
+                    <button type="button" data-speak="${escHtml(w.speakText)}" onclick="event.stopPropagation(); ClassroomEngine.speakFromEl(this)" aria-label="Listen" class="${useCompactGrid ? 'w-8 h-8 text-sm rounded-lg' : 'w-9 h-9 text-base rounded-xl'} shrink-0 bg-blue-50 dark:bg-blue-900/40 flex items-center justify-center active:scale-90 transition-transform cursor-pointer">🔊</button>
                 </div>`).join('');
 
             phaseHtml = `
@@ -1645,14 +1825,14 @@
                     <div class="flex flex-wrap items-center justify-between gap-1.5 mb-2.5">
                         <p class="text-[10px] font-black text-slate-300 uppercase tracking-widest">📋 ${isSr ? `Tabla (${cards.length})` : `Board (${cards.length})`}</p>
                         <div class="flex items-center gap-1">
-                            <button type="button" id="classroom-wb-script-btn" onclick="ClassroomEngine.toggleBoardScript()" class="px-2 py-1 rounded-full ${isCyr ? 'bg-blue-500/30 border-blue-400 text-blue-100' : 'bg-slate-600/60 border-slate-500/60 text-slate-200'} border font-black text-[10px] active:scale-95 cursor-pointer">${isCyr ? 'Ћир' : 'Lat'}</button>
                             <button type="button" id="classroom-wb-blind-btn" onclick="ClassroomEngine.toggleBoardBlind()" class="px-2 py-1 rounded-full ${isBlind ? 'bg-purple-500/30 border-purple-400 text-purple-100' : 'bg-slate-600/60 border-slate-500/60 text-slate-200'} border font-black text-[10px] active:scale-95 cursor-pointer">${isBlind ? '👁️' : '🙈'}</button>
                             <button type="button" id="classroom-wb-speed-btn" onclick="ClassroomEngine.toggleAudioSpeed()" class="classroom-speed-btn px-2 py-1 rounded-full ${isSlow ? 'bg-amber-500/20 border-amber-400/60 text-amber-200' : 'bg-slate-600/60 border-slate-500/60 text-slate-200'} border font-black text-[10px] active:scale-95 cursor-pointer">${isSlow ? '🐢 0.75x' : '🐇 1.0x'}</button>
                         </div>
                     </div>
                     ${isBlind ? `<p class="text-[10px] text-purple-200 font-bold text-center mb-2">${isSr ? '🙈 Dodirni karticu da otkriješ prevod!' : '🙈 Tap any card to peek at its meaning!'}</p>` : ''}
-                    <div class="space-y-2">${cardsHtml}</div>
+                    <div class="${useCompactGrid ? 'grid grid-cols-1 sm:grid-cols-2 gap-2' : 'space-y-2'}">${cardsHtml}</div>
                     ${getGrammarCalloutHtml(day, isSr)}
+                    ${day.hasNumberBuilder ? renderNumberBuilderHtml(isSr) : ''}
                 </div>
                 <button onclick="ClassroomEngine.startPracticeOrFieldTrip()" class="w-full py-3.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white font-black rounded-2xl shadow-lg active:scale-95 transition-transform uppercase tracking-wider text-sm cursor-pointer">
                     ${day.isFieldTrip
@@ -1677,7 +1857,7 @@
             const ps = _session.practiceStats;
             const pTotal = ps.total || 1;
             const pPct = Math.round((ps.correct / pTotal) * 100);
-            const qCount = day.isFriday ? 10 : 5;
+            const qCount = getQuizQuestionCount(day);
             phaseHtml = `
                 <div class="text-center space-y-4 py-3">
                     <div class="text-5xl">${day.isFriday ? '📝' : '🧪'}</div>
@@ -1718,7 +1898,7 @@
             _session.fieldTripFeedback = null;
             renderPhase();
         } else {
-            startPracticePhase();
+            return startPracticePhase();
         }
     };
 
@@ -1820,7 +2000,8 @@
         const isSr = isSerbianUI();
 
         try {
-            const questions = await buildLessonQuestions(day, 5, {
+            const pCount = getPracticeQuestionCount(day);
+            const questions = await buildLessonQuestions(day, pCount, {
                 allowVoice: true,
                 boardCards: _session.boardCards,
                 prevCards: _session.prevCards
@@ -1851,7 +2032,7 @@
         if (!_session) return;
         const day = _session.day;
         const isSr = isSerbianUI();
-        const qCount = day.isFriday ? 10 : 5;
+        const qCount = getQuizQuestionCount(day);
         const mode = day.isFriday ? 'classroom_exam' : 'classroom_quiz';
 
         try {
@@ -2730,6 +2911,11 @@
         toggleBoardScript,
         peekBoardCard,
         getAudioSpeed,
+        numberToSerbian,
+        getNumberBreakdown,
+        setBuilderNumber,
+        stepBuilderNumber,
+        speakBuilderNumber,
         closeClassroomOverlay,
         speakFromEl,
         recordAnswer,
