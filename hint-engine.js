@@ -83,8 +83,8 @@
         supportsHint: function (q) {
             if (!q || !q.type) return false;
             const st = window.appState || window.state;
-            // Priority 54: Pop Quizzes and Friday Cumulative Exams test without hints
-            if (st && (st.lessonMode === 'classroom_quiz' || st.lessonMode === 'classroom_exam')) {
+            // Priority 54: Pop Quizzes, Friday Cumulative Exams, and Test-Outs test without hints
+            if (st && (st.lessonMode === 'classroom_quiz' || st.lessonMode === 'classroom_exam' || st.lessonMode === 'classroom_testout')) {
                 return false;
             }
             const supported = new Set([

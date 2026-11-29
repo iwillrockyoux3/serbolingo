@@ -40,6 +40,10 @@ const state = {
         officeHoursNeeded: {},
         officeHoursDone: {},
         fridayScores: {},
+        recessBestScores: {},
+        classPoints: 0,
+        boardBlind: false,
+        boardScript: 'auto',
         audioSpeed: 1.0,
         totalClassroomXP: 0
     }
@@ -375,11 +379,19 @@ const app = {
                     officeHoursNeeded: {},
                     officeHoursDone: {},
                     fridayScores: {},
+                    recessBestScores: {},
+                    classPoints: 0,
+                    boardBlind: false,
+                    boardScript: 'auto',
                     audioSpeed: 1.0,
                     totalClassroomXP: 0
                 };
             }
             if (!state.classroom.diplomas) state.classroom.diplomas = {};
+            if (!state.classroom.recessBestScores) state.classroom.recessBestScores = {};
+            if (typeof state.classroom.classPoints !== 'number') state.classroom.classPoints = 0;
+            if (typeof state.classroom.boardBlind !== 'boolean') state.classroom.boardBlind = false;
+            if (!state.classroom.boardScript) state.classroom.boardScript = 'auto';
             if (typeof state.classroom.audioSpeed !== 'number') state.classroom.audioSpeed = 1.0;
             if (state.lessonMode && state.lessonMode.startsWith('classroom_')) {
                 state.lessonMode = 'standard';
@@ -5565,6 +5577,9 @@ const app = {
         app.applyLanguage();
         app.updateImmersionUI();
         app.updateProfileUI();
+        if (window.ClassroomEngine && typeof ClassroomEngine.renderHomeTrack === 'function') {
+            ClassroomEngine.renderHomeTrack();
+        }
         const isCyr = state.settings.appLanguage === 'sr_cyr';
         if (state.settings.hardcoreImmersion) {
             const msg = isCyr ? '🇷🇸 Имерзија активна! 100% српски интерфејс.' : '🇷🇸 Imerzija aktivna! 100% srpski interfejs.';
@@ -5913,7 +5928,7 @@ CRITICAL CONSTRAINTS:
             if (window.sessionStorage) {
                 try { sessionStorage.clear(); } catch(e){}
             }
-            localStorage.setItem('serbolingo_app_version', '27');
+            localStorage.setItem('serbolingo_app_version', '28');
             // Force bypass of Chrome mobile HTTP disk cache via timestamped redirect
             const freshUrl = window.location.origin + window.location.pathname + '?_hard=' + Date.now();
             window.location.replace(freshUrl);
