@@ -3023,14 +3023,14 @@ const app = {
         }
     },
 
-    speakPhrase: (text, lang = 'en-US', rateOverride = null) => {
-        if (!text || typeof text !== 'string') return;
+    speakPhrase: (text, lang = 'en-US', rateOverride = null, onDone = null) => {
+        if (!text || typeof text !== 'string') { if (typeof onDone === 'function') try { onDone(); } catch(e){} return; }
         const playbackRate = (typeof rateOverride === 'number' && rateOverride > 0)
             ? Math.min(2.0, Math.max(0.5, rateOverride))
             : null;
         // Universal Audio Sanitizer: strip phonetic guides [like-this], (/like-this/), and notes
         text = text.replace(/\[.*?\]/g, '').replace(/\(.*?\)/g, '').replace(/\/.*?\//g, '').trim();
-        if (!text) return;
+        if (!text) { if (typeof onDone === 'function') try { onDone(); } catch(e){} return; }
 
         if (app.unlockAudioContext) app.unlockAudioContext();
 
@@ -3062,6 +3062,7 @@ const app = {
                 tapHint.className = 'text-xs font-bold text-blue-500 dark:text-blue-400 mb-4 transition-all';
             }
 
+            let _doneFired = false;
             const resetVisual = () => {
                 if (speakerBtn) {
                     speakerBtn.classList.remove('ring-4', 'ring-blue-400', 'animate-pulse', 'ring-amber-400');
@@ -3069,6 +3070,10 @@ const app = {
                 if (tapHint) {
                     tapHint.innerHTML = '<span>🔄</span> ' + (isSrToEn ? 'Dodirni za ponovno slušanje' : 'Tap to replay');
                     tapHint.className = 'text-xs font-bold text-slate-400 dark:text-slate-500 mb-4 transition-all';
+                }
+                if (!_doneFired && typeof onDone === 'function') {
+                    _doneFired = true;
+                    try { onDone(); } catch (errCb) {}
                 }
             };
 
@@ -5928,7 +5933,7 @@ CRITICAL CONSTRAINTS:
             if (window.sessionStorage) {
                 try { sessionStorage.clear(); } catch(e){}
             }
-            localStorage.setItem('serbolingo_app_version', '29');
+            localStorage.setItem('serbolingo_app_version', '30');
             // Force bypass of Chrome mobile HTTP disk cache via timestamped redirect
             const freshUrl = window.location.origin + window.location.pathname + '?_hard=' + Date.now();
             window.location.replace(freshUrl);

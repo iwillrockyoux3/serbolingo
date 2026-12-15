@@ -159,7 +159,10 @@
 
                 // Social Profile Sharing & Spectator
                 { id: 'share-profile-modal', closeFn: () => typeof app !== 'undefined' && app.closeShareProfileModal ? app.closeShareProfileModal() : document.getElementById('share-profile-modal')?.classList.add('hidden') },
-                { id: 'spectator-profile-modal', closeFn: () => typeof app !== 'undefined' && app.closeSpectatorModal ? app.closeSpectatorModal() : document.getElementById('spectator-profile-modal')?.classList.add('hidden') }
+                { id: 'spectator-profile-modal', closeFn: () => typeof app !== 'undefined' && app.closeSpectatorModal ? app.closeSpectatorModal() : document.getElementById('spectator-profile-modal')?.classList.add('hidden') },
+
+                // Spoken Voice-to-Voice AI Language Tutor (Priority 55)
+                { id: 'voice-tutor-modal', closeFn: () => typeof VoiceTutor !== 'undefined' && VoiceTutor.close ? VoiceTutor.close() : document.getElementById('voice-tutor-modal')?.classList.add('hidden') }
             ];
 
             modals.forEach(m => {

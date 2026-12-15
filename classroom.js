@@ -1210,8 +1210,21 @@
 
         let html = '';
 
-        // Teacher Homeroom Card + Rank Badge
+        // Teacher Homeroom Card + Rank Badge + Live Voice Tutor Launcher
         const greeting = randomPick(isSr ? TEACHER.greetingsSr : TEACHER.greetingsEn).replace('{name}', escHtml(getStudentName()));
+        let activeTopicLabel = '';
+        outerTopicLoop:
+        for (let si = 0; si < SEMESTERS.length; si++) {
+            for (let wi = 0; wi < SEMESTERS[si].weeks.length; wi++) {
+                for (let di = 0; di < SEMESTERS[si].weeks[wi].days.length; di++) {
+                    if (!cs.completedDays[getDayKey(si, wi, di)]) {
+                        const dObj = SEMESTERS[si].weeks[wi].days[di];
+                        activeTopicLabel = isSr ? dObj.topic : dObj.topicEn;
+                        break outerTopicLoop;
+                    }
+                }
+            }
+        }
         html += `
         <div class="bg-gradient-to-br from-indigo-50 to-blue-50 dark:from-indigo-950/50 dark:to-blue-950/40 border-2 border-indigo-200 dark:border-indigo-800/70 rounded-2xl p-4 mb-3 shadow-sm">
             <div class="flex items-center gap-3">
@@ -1238,6 +1251,11 @@
                     <div class="h-full bg-gradient-to-r from-indigo-500 to-blue-500 rounded-full transition-all duration-500" style="width: ${pct}%"></div>
                 </div>
             </div>
+            <button type="button" id="classroom-voice-tutor-btn" onclick="if(window.VoiceTutor) VoiceTutor.open({ scenario: 'free', classTopic: '${escHtml(activeTopicLabel)}' })"
+                class="mt-3 w-full py-2.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-105 text-white font-black text-xs shadow-sm active:scale-[0.99] transition-all flex items-center justify-between gap-2 cursor-pointer">
+                <span class="flex items-center gap-2 min-w-0"><span>🎙️</span><span class="truncate">${isSr ? 'Pričaj Uživo sa Profesorkom (Glas + Tabla)' : 'Talk Live 1-on-1 with Teacher (Voice + Board)'}</span></span>
+                <span class="text-[10px] bg-white/20 px-2 py-0.5 rounded-full shrink-0">Live</span>
+            </button>
         </div>`;
 
         // Collapsible Homeroom Classmates Leaderboard ("Rang Lista Odeljenja")

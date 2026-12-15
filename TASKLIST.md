@@ -5,7 +5,7 @@
 > For the full 22-priority roadmap, see [`reminders.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/reminders.md).  
 > For the categorized file index, see [`manifest.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/manifest.md).
 
-**Last Updated**: November 30, 2026
+**Last Updated**: December 16, 2026
 
 ---
 
@@ -71,6 +71,7 @@
 - [x] "Učionica" Virtual School Syllabus & Homeroom Academy (Priority 54 — v27): Added Dual-Track Home switcher (`🌳 Stablo Veština` vs `🏫 Učionica`), 2-semester × 4-week × 5-day structured curriculum (40 periods), Profesorka Ana homeroom persona, 5-part daily period flow (Roll Call with yesterday recap ➔ Whiteboard cards with `1.0x`/`0.75x` audio speed toggle + grammar callout ➔ Guided Practice ➔ Hint-free Pop Quiz / Friday Cumulative Exam ➔ 3-card Evening Homework Pack), Dnevnik & Svedočanstvo report cards (5/A–1/F across Vocab, Grammar, Pronunciation), shareable/downloadable Semester Diploma certificates (offline PNG Canvas & Web Share), and automatic Dopunska Nastava (Office Hours) review gate on `<60%` Friday exams (`classroom.js`, `index.html`, `app.js`, `hint-engine.js`, `touch-haptics.js`, `sw.js`)
 - [x] "Učionica 2.0" Complete A1–C2 Academy & Anti-Boredom Upgrade (Priority 54.2 — v28): Expanded syllabus to 4 Semesters × 16 Weeks × 80 Periods covering 137/137 `SEED_DATA` categories (A1 *Osnovna Škola* ➔ A2 *Gimnazija* ➔ B1–B2 *Fakultet* ➔ C1–C2 *Akademija*), fixed beginner sequencing (all 8 special letters `Č, Ć, Dž, Đ, Lj, Nj, Š, Ž` in W1D3, ordered digits `1–10` in W2D1, curated *BITI* cards in W4D1, and lecture-synced Practice/Pop Quiz drilling of Whiteboard items + yesterday recap), added `⚡ Preskok` Week Test-Out (`80%+`, hint-locked via `HintEngine`), interactive Chalkboard `Lat`/`Ћир` + `🙈` Blind Flip controls, 16 Thursday *Izlet / Field Trip* roleplay scenes, Wednesday 60s *Veliki Odmor* Recess Speed-Blitz (`+5 💎` for `80+` pts), and Homeroom Classmates Ranking (`Rang Lista Odeljenja` & `#1 Honor` / `Đak Gen.`) (`classroom.js`, `app.js`, `hint-engine.js`, `index.html`, `sw.js`)
 - [x] "Učionica 2.1" Primary Foundation, Latin-Only Teaching & 0–1,000 Numbers (Priority 54.3 — v29): Switched Učionica teaching to 100% Latinica (removed board `Lat/Ћир` toggle & Cyrillic alphabet path); Week 1 teaches ALL 30 Latin letters across D1 (`A–K`), D2 (`L–Z`), and D3 (8 special letters) plus D4 *Prvo Čitanje* (10 first-reading words) before Field Trip; Week 2 delivers complete `0–1,000` numbers (`nula`–`deset`, `11–90`, `100–1000` + live interactive Number Builder widget `0–1,000` & `D4` Politeness/Time); Week 5 D2 shows all 7 days + 12 months (19-card compact 2-col board); added `GRAMMAR_MINI_TABLES` & dynamic Practice/Quiz question scaling (`classroom.js`, `seed-data.js`, `index.html`, `sw.js`, `app.js`)
+- [x] Spoken Voice-to-Voice AI Language Tutor & Live Teacher Chalkboard (Priority 55 — v30): Built real-time hands-free Walkie-Talkie speaking tutor with animated Live Teacher Chalkboard (`Tabla`) writing phrases, translations, clickable word chips & grammar tips as the teacher speaks; wired directly inside Učionica Homeroom (with current lesson context) and Arcade `AI Razgovor` (`voice-tutor.js`, `classroom.js`, `app.js`, `touch-haptics.js`, `index.html`, `sw.js`)
 
 ### Gamification & Stats
 - [x] XP / Streak / Hearts / Crowns system
@@ -180,7 +181,7 @@
 | P54.1 | "Učionica" Virtual School Syllabus & Homeroom Academy (Standalone Mode) | 🆕 New | `index.html`, `app.js`, `classroom.js`, `hint-engine.js`, `touch-haptics.js`, `sw.js` | ✅ DONE |
 | P54.2 | "Učionica 2.0" Full A1–C2 Curriculum (4 Semesters / 16 Weeks / 80 Periods, 137/137 Categories), Interactive Chalkboard, 16 Field Trips, Recess Blitz, Week Test-Out & Classmates Ranking | 🔧 Upgrade | `classroom.js`, `app.js`, `hint-engine.js`, `index.html`, `sw.js` | ✅ DONE |
 | P54.3 | "Učionica 2.1" Primary Foundation (100% Latinica, 30/30 Letters A–Ž, Prvo Čitanje Bridge, Complete 0–1,000 Numbers + Live Builder & Grammar Mini-Tables) | 🔧 Upgrade | `classroom.js`, `seed-data.js`, `index.html`, `sw.js`, `app.js` | ✅ DONE |
-| P55.1 | Spoken Voice-to-Voice AI Language Tutor (Native Walkie-Talkie Loop) | 🆕 New | `app.js`, `voice-tutor.js`, `index.html` | ⬜ TODO |
+| P55.1 | Spoken Voice-to-Voice AI Language Tutor (Native Walkie-Talkie Loop + Live Teacher Chalkboard) | 🆕 New | `app.js`, `voice-tutor.js`, `classroom.js`, `touch-haptics.js`, `index.html`, `sw.js` | ✅ DONE |
 | P56.1 | 3-Day Streak ➔ 30-Minute VIP "God Mode" All-Access Pass | 🆕 New | `app.js`, `index.html`, `streak-retention.js` | ⬜ TODO |
 
 ---
@@ -196,10 +197,10 @@
 | AI & Audio | 4/4 | 0 |
 | Gamification & Stats | 7/7 | 0 |
 | Content Expansion (P1-P5, P13-P14, P53) | 3/9 | 6 |
-| New Features (P3-P7, P17, P52, P54-P56) | 11/13 | 2 |
+| New Features (P3-P7, P17, P52, P54-P56) | 12/13 | 1 |
 | Deployment (P18-P20, P39, P40) | 5/8 | 3 |
 | Moonshots (P12.2, P21-P22, P24.2, P43.3, P48-P51) | 10/20 | 10 |
-| **TOTAL** | **55/82** | **27** |
+| **TOTAL** | **56/82** | **26** |
 
 ---
 
