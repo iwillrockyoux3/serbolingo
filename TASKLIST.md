@@ -2,10 +2,10 @@
 
 > [!IMPORTANT]
 > This file tracks **what we're actively working on RIGHT NOW**.  
-> For the full 22-priority roadmap, see [`reminders.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/reminders.md).  
+> For the full 56-priority roadmap, see [`reminders.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/reminders.md).  
 > For the categorized file index, see [`manifest.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/manifest.md).
 
-**Last Updated**: December 16, 2026
+**Last Updated**: December 20, 2026 (Pre-UAF Checkpoint — v30)
 
 ---
 
@@ -22,7 +22,7 @@
 ### Core Architecture
 - [x] Pure Vanilla SPA (`index.html` — 12 views toggled via classList)
 - [x] Core engine (`app.js` — state, auth, nav, Omni-Bar, gamification)
-- [x] IndexedDB dictionary (`db.js` + `seed-data.js` — ~3,500 entries)
+- [x] IndexedDB dictionary (`db.js` + `seed-data.js` — 5,051 entries, `SEED_DATA_VERSION 5`, 137 categories)
 - [x] Tailwind CSS + custom animations (`styles.css`)
 - [x] Dark mode support (Tailwind `dark:` classes)
 
@@ -201,6 +201,13 @@
 | Deployment (P18-P20, P39, P40) | 5/8 | 3 |
 | Moonshots (P12.2, P21-P22, P24.2, P43.3, P48-P51) | 10/20 | 10 |
 | **TOTAL** | **56/82** | **26** |
+
+> [!NOTE]
+> **Pre-UAF Checkpoint Audit (2026-12-20, base commit `4e4cc82`):**
+> - Table row audit found `56` `DONE` rows (including duplicate `P6.1` rows), `6` `TODO` rows, and `12` `FUTURE` rows (`74` rows total). Rows `P2.1`, `P2.2`, `P5.1`, and `P14.1` remain `⬜ TODO` pending explicit content-depth verification even though `reminders.md` marks Priorities 2, 5, and 14 done historically.
+> - `www/` matches root source files byte-for-byte (`0` diffs, `v30`). However, `android/app/src/main/assets/public/` has **14 stale/missing files** vs `www/` (`classroom.js`, `hint-engine.js`, `voice-tutor.js` missing; 11 files stale). Run `sync_android.py` only when authorized and Android tooling is ready.
+> - `package-lock.json` exists locally but is excluded by `.gitignore` (preserved in local snapshots).
+> - Next unstarted feature task: **`P56.1`** (3-Day Streak → 30-Minute VIP "God Mode" Pass).
 
 ---
 
