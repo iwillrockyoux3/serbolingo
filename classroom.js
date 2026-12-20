@@ -1073,8 +1073,12 @@
             } else {
                 const entriesPool = getSeedEntriesForCategories(cats, day);
                 const hasRecap = pEntries.length > 0;
-                const mainTarget = hasRecap ? Math.max(count - 1, 1) : count;
+                const compoundCount = day.hasNumberBuilder ? 2 : 0;
+                const mainTarget = Math.max(count - (hasRecap ? 1 : 0) - compoundCount, 1);
                 questions = questions.concat(buildQuestionsFromBoardCards(qe, boardCards, entriesPool, mainTarget, allowVoice));
+                if (compoundCount > 0 && qe) {
+                    questions = questions.concat(buildCompoundNumberQuestions(qe, compoundCount));
+                }
                 if (hasRecap && questions.length < count && qe) {
                     const seedPool = (typeof window !== 'undefined' && Array.isArray(window.SEED_DATA)) ? window.SEED_DATA : pEntries;
                     const recapQ = qe.generateMultipleChoice(pEntries[0], seedPool);
@@ -1685,16 +1689,54 @@
         return [h, t, o].filter(x => x > 0).map(x => `${x} (${numberToSerbian(x)})`).join(' + ');
     };
 
+    const buildCompoundNumberQuestions = (qe, count = 2) => {
+        const samples = [24, 58, 125, 240, 365, 482, 519, 673, 742, 815, 999];
+        const pickedNums = qe && qe.shuffle ? qe.shuffle(samples).slice(0, count) : samples.slice(0, count);
+        return pickedNums.map(n => {
+            const correctSr = numberToSerbian(n);
+            const distractorNums = [n + 10, n - 10, n + 100, n - 100, n + 2, n + 20]
+                .filter(d => d >= 0 && d <= 1000 && d !== n);
+            const uniqD = [];
+            const seenTxt = new Set([correctSr]);
+            for (const d of (qe && qe.shuffle ? qe.shuffle(distractorNums) : distractorNums)) {
+                const txt = numberToSerbian(d);
+                if (!seenTxt.has(txt)) {
+                    seenTxt.add(txt);
+                    uniqD.push({ num: d, sr: txt });
+                }
+                if (uniqD.length >= 2) break;
+            }
+            const optsSr = qe && qe.shuffle ? qe.shuffle([correctSr, ...uniqD.map(x => x.sr)]) : [correctSr, ...uniqD.map(x => x.sr)];
+            const optsEn = qe && qe.shuffle ? qe.shuffle([String(n), ...uniqD.map(x => String(x.num))]) : [String(n), ...uniqD.map(x => String(x.num))];
+            return {
+                type: 'multiple_choice',
+                wordId: 'num_cmp_' + n,
+                q: `Build the number: "${n}"`,
+                q_rev: `Koji broj je "${correctSr}"?`,
+                options: optsSr,
+                options_rev: optsEn,
+                correct: correctSr,
+                correct_rev: String(n),
+                accepted: [correctSr],
+                accepted_rev: [String(n)],
+                explanation: `<div>✅ <b>${n}</b> = ${escHtml(correctSr)} (${escHtml(getNumberBreakdown(n))})</div>`,
+                explanation_rev: `<div>✅ <b>${escHtml(correctSr)}</b> = ${n} (${escHtml(getNumberBreakdown(n))})</div>`
+            };
+        });
+    };
+
     const setBuilderNumber = (num) => {
         _builderVal = Math.max(0, Math.min(1000, Math.floor(Number(num) || 0)));
         if (_session && _session.phase === 1 && _session.day && _session.day.hasNumberBuilder) {
             const valEl = document.getElementById('classroom-num-builder-val');
             const wordEl = document.getElementById('classroom-num-builder-word');
             const partEl = document.getElementById('classroom-num-builder-parts');
+            const inpEl = document.getElementById('classroom-num-builder-input');
             if (valEl && wordEl && partEl) {
                 valEl.textContent = String(_builderVal);
                 wordEl.textContent = numberToSerbian(_builderVal);
                 partEl.textContent = getNumberBreakdown(_builderVal);
+                if (inpEl && inpEl.value !== String(_builderVal)) inpEl.value = String(_builderVal);
             } else {
                 renderPhase();
             }
@@ -1735,9 +1777,16 @@
                     ${[-100, -10, -1, 1, 10, 100].map(d => `
                         <button type="button" onclick="ClassroomEngine.stepBuilderNumber(${d})" class="flex-1 min-w-[44px] py-1 rounded-lg bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 text-[11px] font-black text-indigo-700 dark:text-indigo-200 active:scale-95 cursor-pointer">${d > 0 ? `+${d}` : d}</button>`).join('')}
                 </div>
-                <div class="flex flex-wrap gap-1">
+                <div class="flex flex-wrap gap-1 mb-2">
                     ${presets.map(p => `
                         <button type="button" onclick="ClassroomEngine.setBuilderNumber(${p})" class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/60 text-[10px] font-black text-indigo-700 dark:text-indigo-200 active:scale-95 cursor-pointer">${p}</button>`).join('')}
+                </div>
+                <div class="flex items-center gap-1.5">
+                    <label for="classroom-num-builder-input" class="text-[10px] font-black text-indigo-700 dark:text-indigo-300 shrink-0">${isSr ? 'Upiši (0–1000):' : 'Type (0–1000):'}</label>
+                    <input id="classroom-num-builder-input" type="number" min="0" max="1000" value="${val}"
+                           aria-label="${isSr ? 'Upiši broj od 0 do 1000' : 'Type a number from 0 to 1000'}"
+                           oninput="if(this.value!=='') ClassroomEngine.setBuilderNumber(this.value)"
+                           class="flex-1 min-w-0 bg-white dark:bg-slate-800 border border-indigo-200 dark:border-indigo-700 rounded-lg px-2.5 py-1 text-xs font-black text-slate-800 dark:text-white outline-none focus:border-indigo-500">
                 </div>
             </div>`;
     };
@@ -1932,12 +1981,20 @@
         }
 
         const displayNpc = localizeSr(turn.npcSr);
+        const vtScenarioMap = { w1: 'friends', w2: 'kiosk', w3: 'kiosk', w4: 'cafe', w7: 'taxi', w9: 'cafe', w10: 'friends', w12: 'cafe' };
+        const vtScenario = vtScenarioMap[sceneKey] || 'free';
+        const vtTopic = isSr ? scene.titleSr : scene.titleEn;
         return `
             <div class="space-y-3.5">
                 <div class="flex items-center justify-between bg-purple-50 dark:bg-purple-950/40 border border-purple-200 dark:border-purple-800 rounded-xl px-3 py-2">
-                    <span class="text-xs font-black text-purple-700 dark:text-purple-300">${scene.emoji} ${escHtml(isSr ? scene.titleSr : scene.titleEn)}</span>
+                    <span class="text-xs font-black text-purple-700 dark:text-purple-300">${scene.emoji} ${escHtml(vtTopic)}</span>
                     <span class="text-[10px] font-black text-purple-500">${idx + 1}/${scene.turns.length}</span>
                 </div>
+                <button type="button" id="field-trip-voice-tutor-btn"
+                        onclick="ClassroomEngine.closeClassroomOverlay(); if(window.VoiceTutor) VoiceTutor.open({ scenario: '${vtScenario}', classTopic: '${escHtml(vtTopic)}' });"
+                        class="w-full py-2 px-3 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-600 hover:brightness-105 text-white font-black text-[11px] flex items-center justify-center gap-1.5 shadow-sm active:scale-[0.99] transition-transform cursor-pointer">
+                    <span>🎙️</span><span>${isSr ? 'Vežbaj ovu scenu uživo (Glas + Tabla)' : 'Practice This Scene Live (Voice + Board)'}</span>
+                </button>
 
                 <!-- NPC Dialogue Bubble -->
                 <div class="flex items-start gap-2.5">

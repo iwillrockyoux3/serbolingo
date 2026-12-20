@@ -815,7 +815,8 @@ rhythm.js script tag added to index.html. Launch tile added in Arcade grid ("Muz
   - [x] **100% Latinica School Track**: Removed Cyrillic from Učionica lectures and board controls; Week 1 systematically teaches all **30/30** Latin letters across Day 1 (`A–K`, 11), Day 2 (`L–Z`, 11), Day 3 (`Č, Ć, Dž, Đ, Lj, Nj, Š, Ž`, 8), followed by Day 4 **Prvo Čitanje** (10 decodable starter words bridging letters into real reading before the park Field Trip) and Day 5 Cumulative Latin Exam.
   - [x] **Complete 0–1,000 Numbers & Live Builder**: Added 20 missing number entries (`nula`, `trinaest`–`devetnaest`, `šezdeset`–`devedeset`, `dvesta`–`devetsto`, bumping `SEED_DATA_VERSION` to `5`) to [`seed-data.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/seed-data.js); Week 2 progresses Day 1 (`0–10`) ➔ Day 2 (`11–19` & tens `20–90`) ➔ Day 3 (`100–1000` + interactive **Number Builder** widget `numberToSerbian` with ±1/±10/±100 controls, breakdown & TTS audio) ➔ Day 4 Politeness (`molim/hvala/izvinite/koliko košta?`).
   - [x] **Grammar Mini-Tables, Full Calendar Board & Dynamic Question Scaling**: Added `GRAMMAR_MINI_TABLES` compact 2-column reference charts inside Whiteboard tips, compact 2-column grid for 9+ card boards (including all **7 days + 12 months** in Week 5 Day 2), seed-data duplicate suppression, and dynamic Practice/Quiz question scaling (`getPracticeQuestionCount` / `getQuizQuestionCount`).
-- [ ] **Pending Future Polish & QA Revisit**: Revisit Učionica later to add interactive compound-number quizzes in W2 D3 practice, an optional typed-input box inside the 0–1,000 Number Builder, and end-to-end device polish across all 80 periods.
+- [x] **Učionica Polish (v31)**: Added interactive compound-number MCQs in W2 D3 Guided Practice & Pop Quiz (`buildCompoundNumberQuestions`), an optional typed `0–1,000` input box inside the Number Builder (`#classroom-num-builder-input`), and 1-tap Thursday Field Trip → Live Voice Tutor & Chalkboard launches (`#field-trip-voice-tutor-btn`).
+- [ ] **Pending Real-Device QA Sweep**: Test end-to-end across all 80 periods on physical Android/iOS devices alongside Priorities 25, 37, 39, 40, 45, and 49 before Play Store launch.
 
 ---
 
@@ -839,24 +840,24 @@ rhythm.js script tag added to index.html. Launch tile added in Arcade grid ("Muz
 
 ---
 
-## ⚡ Priority 56: 3-Day Streak ➔ 30-Minute VIP "God Mode" All-Access Pass
-> **Status**: Planned (Retention Gamification & Freemium Conversion)  
-> **Concept**: A high-dopamine milestone reward granting 30 minutes of unrestricted VIP access upon achieving a 3-day continuous streak, allowing users to experience full premium features before hitting a paywall.
+## ✅⚡ Priority 56: 3-Day Streak ➔ 30-Minute VIP "God Mode" All-Access Pass (DONE)
+> **Status**: ✅ COMPLETED (v31 — Retention Gamification & Freemium Conversion)  
+> **Concept**: A high-dopamine milestone reward granting 30 minutes of unrestricted VIP access upon achieving a 3-day continuous streak (and recurring at key milestones), allowing users to experience full premium features before hitting a paywall.
 
-- [ ] **1. Milestone Detection & Celebration Modal**:
-  - [ ] Automatically awarded when streak counter reaches exactly 3 days (and recurring at key streak milestones).
-  - [ ] Explosive confetti + celebration modal: *"🎉 Čestitamo! Otključao si 30 Minuta Neograničenog VIP Pristupa!"*.
-- [ ] **2. Unrestricted VIP Feature Unlocking**:
-  - [ ] Spoken Voice AI Tutor unlocked.
-  - [ ] Unlimited hearts (no timeout penalties).
-  - [ ] Full audio immersion lessons & premium Učionica classroom archives.
-  - [ ] All Arcade and Ghost Arena modes unlocked.
-- [ ] **3. Floating Header Countdown Timer**:
-  - [ ] Sleek gold glowing banner in top app header showing remaining time (e.g., `⏳ VIP: 28:45`).
-  - [ ] State saved in `localStorage` with timestamp so timer persists across page refreshes.
-- [ ] **4. Graceful Expiration & Soft-Sell Upgrade Hook**:
-  - [ ] When timer reaches 00:00, gently returns user to standard tier with zero data or progress loss.
-  - [ ] Displays a summary of achievements during the VIP session (*"During your VIP session you earned 120 XP and learned 18 words!"*) with an optional upgrade prompt.
+- [x] **1. Milestone Detection & Celebration Modal**:
+  - [x] Automatically awarded when streak counter reaches 3 days (plus recurring milestones `[3, 7, 14, 30, 50, 100]` and one-time claim for returning day-3 learners who studied today).
+  - [x] Confetti + celebration modal (`#vip-pass-modal`): *"🎉 Čestitamo! Otključao si 30 Minuta Neograničenog VIP Pristupa!"* with streak card share option.
+- [x] **2. Unrestricted VIP Feature Unlocking**:
+  - [x] Spoken Voice AI Tutor unlocked.
+  - [x] Unlimited hearts (`∞`, zero wrong-answer heart loss in `app.js` while VIP is active).
+  - [x] Full audio immersion lessons & Učionica classroom archives open.
+  - [x] All Arcade and Ghost Arena modes open.
+- [x] **3. Floating Header Countdown Timer**:
+  - [x] Sleek gold glowing banner (`#header-vip-banner` / `#header-vip-timer`) in top app header showing remaining `MM:SS` time, plus live status/teaser card inside the Streak Hub.
+  - [x] State saved in `localStorage` with `activeUntil` timestamp so the 1-second timer persists across reloads.
+- [x] **4. Graceful Expiration & Soft-Sell Upgrade Hook**:
+  - [x] When timer reaches `00:00`, clears VIP state cleanly and restores numeric hearts with zero progress/data loss.
+  - [x] Displays session summary modal (*XP earned & words practiced*) with soft-sell next-milestone / upcoming Google Play VIP prompt.
 
 ---
 
@@ -908,6 +909,11 @@ rhythm.js script tag added to index.html. Launch tile added in Arcade grid ("Muz
   - **Paused cleanly for Ultimate AI Foundation integration.** Verified app version `v30` (`package.json` `1.0.0`, `sw.js` `serbolingo-app-v30`, `SerboLingoDB` v7, `SEED_DATA_VERSION = 5`, `5,051` entries across `137` categories, `250` basics items).
   - **Asset & Toolchain Audit:** `www/` matches root (`0` diffs). `android/app/src/main/assets/public/` is stale (`14` files stale/missing vs `www/`; `classroom.js`, `hint-engine.js`, and `voice-tutor.js` missing). `package-lock.json` is gitignored (preserved in local snapshots). No hardcoded secrets/webhooks found (`bug-report.js` only holds an input placeholder). Host has Java `1.8.0_471` only and no Android SDK/`adb`/`android` CLI at standard paths; `npm.ps1` is blocked by default PowerShell execution policy (`npm.cmd 11.20.0` works).
   - **Backup & Resume Point:** Pre-UAF local backup snapshot and recovery rehearsal verified outside the repository (`238/238` files + `git bundle` verified; exact snapshot IDs and continuation record kept privately outside Git). Note: remote GitHub Pages / Cloudflare auto-deploy settings cannot be verified locally (`no gh-pages` branch, `no .github/workflows/`), while `app.js` and historical logs reference GitHub Pages. Next feature task when resumed: **Priority 56.1** (3-Day Streak → 30-Minute VIP "God Mode" Pass), plus syncing Android assets when authorized and checking Učionica polish items.
+- **2026-12-20 (v31 — VIP Pass, Učionica Polish, Bug Fixes, Checklist Reconciliation & Android Asset Sync)**:
+  - **What was built (Priority 56.1)**: Implemented the 3-day streak → 30-minute VIP "God Mode" all-access pass across [`streak-retention.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/streak-retention.js), [`app.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/app.js), [`touch-haptics.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/touch-haptics.js), [`index.html`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/index.html), and [`sw.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/sw.js) — recurring milestones (`[3, 7, 14, 30, 50, 100]`, day-7 freeze preserved), persistent `localStorage` countdown with 1s gold header banner (`#header-vip-banner`), unlimited hearts (`∞`), session XP/word tracking, celebration & expiration summary modals (`#vip-pass-modal`), Streak Hub card/teaser, and swipe-to-dismiss registration (25 modals).
+  - **Učionica Polish & Bug Fixes**: Added typed `0–1,000` input (`#classroom-num-builder-input`) in Number Builder, 2 compound-number MCQs (`num_cmp_*`) in W2 D3 Guided Practice & Pop Quiz, and 1-tap Thursday Field Trip → Live Voice Tutor launch (`#field-trip-voice-tutor-btn`) in [`classroom.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/classroom.js). Fixed broken `?action=streak` PWA shortcut (`openStreakHub()` → `openStreakModal()`) in [`app.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/app.js) and broken notification icons (`icons/icon-192.png` → `./icon-192.png`) in [`streak-retention.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/streak-retention.js).
+  - **Housekeeping, Parity & QA**: Reconciled `TASKLIST.md` (`P2.1`, `P2.2`, `P5.1`, `P14.1`, `P56.1` marked done; duplicate `P6.1` merged; exact totals `91/104` overall, `60/73` unique roadmap rows). Bumped PWA/precache/rescue/script tags to `v31` (38 `?v=31` refs in `index.html` & `sw.js`, zero `?v=30`, zero UTF-8 BOM). Synced top-level web assets byte-for-byte root ↔ `www/` ↔ `android/app/src/main/assets/public/` (`0` missing, `0` stale; no Gradle build run). Passed automated VM QA checks for full VIP lifecycle (activation, ∞ hearts, persistence, expiration summary, day-7 freeze, returning day-3 claim), W2 D3 typed Number Builder clamping & compound-number MCQs (Practice + Pop Quiz), and W1/W2 Field Trip → VoiceTutor links.
+  - **Exact Next Step**: Play Store readiness (`P20.2`) — real-phone end-to-end sweep (touch, notifications, camera, mic, all 80 periods), store screenshots + privacy policy, Google Sign-In / Google Play Billing (RevenueCat), and signed AAB release build once Java 17+ & Android SDK are installed and user explicitly approves `"RUN FINAL BUILD"`.
 
 
 

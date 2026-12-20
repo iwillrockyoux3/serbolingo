@@ -5,7 +5,7 @@
 > For the full 56-priority roadmap, see [`reminders.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/reminders.md).  
 > For the categorized file index, see [`manifest.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/manifest.md).
 
-**Last Updated**: December 20, 2026 (Pre-UAF Checkpoint — v30)
+**Last Updated**: December 20, 2026 (v31 — VIP Pass, Učionica Polish, Bug Fixes & Housekeeping)
 
 ---
 
@@ -72,6 +72,7 @@
 - [x] "Učionica 2.0" Complete A1–C2 Academy & Anti-Boredom Upgrade (Priority 54.2 — v28): Expanded syllabus to 4 Semesters × 16 Weeks × 80 Periods covering 137/137 `SEED_DATA` categories (A1 *Osnovna Škola* ➔ A2 *Gimnazija* ➔ B1–B2 *Fakultet* ➔ C1–C2 *Akademija*), fixed beginner sequencing (all 8 special letters `Č, Ć, Dž, Đ, Lj, Nj, Š, Ž` in W1D3, ordered digits `1–10` in W2D1, curated *BITI* cards in W4D1, and lecture-synced Practice/Pop Quiz drilling of Whiteboard items + yesterday recap), added `⚡ Preskok` Week Test-Out (`80%+`, hint-locked via `HintEngine`), interactive Chalkboard `Lat`/`Ћир` + `🙈` Blind Flip controls, 16 Thursday *Izlet / Field Trip* roleplay scenes, Wednesday 60s *Veliki Odmor* Recess Speed-Blitz (`+5 💎` for `80+` pts), and Homeroom Classmates Ranking (`Rang Lista Odeljenja` & `#1 Honor` / `Đak Gen.`) (`classroom.js`, `app.js`, `hint-engine.js`, `index.html`, `sw.js`)
 - [x] "Učionica 2.1" Primary Foundation, Latin-Only Teaching & 0–1,000 Numbers (Priority 54.3 — v29): Switched Učionica teaching to 100% Latinica (removed board `Lat/Ћир` toggle & Cyrillic alphabet path); Week 1 teaches ALL 30 Latin letters across D1 (`A–K`), D2 (`L–Z`), and D3 (8 special letters) plus D4 *Prvo Čitanje* (10 first-reading words) before Field Trip; Week 2 delivers complete `0–1,000` numbers (`nula`–`deset`, `11–90`, `100–1000` + live interactive Number Builder widget `0–1,000` & `D4` Politeness/Time); Week 5 D2 shows all 7 days + 12 months (19-card compact 2-col board); added `GRAMMAR_MINI_TABLES` & dynamic Practice/Quiz question scaling (`classroom.js`, `seed-data.js`, `index.html`, `sw.js`, `app.js`)
 - [x] Spoken Voice-to-Voice AI Language Tutor & Live Teacher Chalkboard (Priority 55 — v30): Built real-time hands-free Walkie-Talkie speaking tutor with animated Live Teacher Chalkboard (`Tabla`) writing phrases, translations, clickable word chips & grammar tips as the teacher speaks; wired directly inside Učionica Homeroom (with current lesson context) and Arcade `AI Razgovor` (`voice-tutor.js`, `classroom.js`, `app.js`, `touch-haptics.js`, `index.html`, `sw.js`)
+- [x] 3-Day Streak → 30-Minute VIP "God Mode" Pass, Učionica Polish, Bug Fixes & Android Web Sync (Priority 56.1 — v31): Added persistent 30-minute VIP pass unlocked at 3/7/14/30/50/100-day streaks with live gold header countdown (`#header-vip-banner`), unlimited hearts (`∞`), celebration & expiration summary modals (`#vip-pass-modal`), session XP/word tracking, and Streak Hub status/teaser card; polished Učionica with typed `0–1000` Number Builder input, W2 D3 compound-number Practice/Pop Quiz MCQs, and 1-tap Thursday Field Trip → Live Voice Tutor launch; fixed broken `?action=streak` shortcut (`openStreakHub` → `openStreakModal`) and notification icon path (`icons/icon-192.png` → `./icon-192.png`); synced all top-level `www/` web assets into `android/app/src/main/assets/public/` (`streak-retention.js`, `classroom.js`, `app.js`, `touch-haptics.js`, `index.html`, `sw.js`)
 
 ### Gamification & Stats
 - [x] XP / Streak / Hearts / Crowns system
@@ -100,11 +101,11 @@
 | P1.3 | Add bilingual example sentences to all entries | 🔧 Content | `seed-data.js` | ✅ DONE |
 | P1.4 | Omni-Bar Levenshtein Fuzzy Search & Did You Mean (Solid Banner & Unified Lesson Typo Tolerance) | 🆕 New | `app.js` | ✅ DONE |
 | P1.5 | Phase 2 Multi-Answer Grading, Context Hints & Polysemy Patch (116 seed-data entries + 41 basics-data entries with accepted alternates & context hints, unified evaluateAcceptedAnswer pipeline across all 12 question types) | 🆕 New | `app.js`, `question-engine.js`, `seed-data.js`, `basics-data.js` | ✅ DONE |
-| P2.1 | Expand skill tree to 60+ nodes | 🔧 Content | `skill-tree.js` | ⬜ TODO |
-| P2.2 | Add Travel, Business, Dating, Tenses, Cases branches | 🔧 Content | `skill-tree.js` | ⬜ TODO |
-| P5.1 | Add "Cheat Sheet" grammar guides to each skill node | 🔧 Content | `skill-tree.js` | ⬜ TODO |
+| P2.1 | Expand skill tree to 60+ nodes (verified: 83 nodes on disk) | 🔧 Content | `skill-tree.js` | ✅ DONE |
+| P2.2 | Add Travel, Business, Dating, Tenses, Cases branches (verified on disk) | 🔧 Content | `skill-tree.js` | ✅ DONE |
+| P5.1 | Add "Cheat Sheet" grammar guides to each skill node (verified: 83 `guideHtml` guides) | 🔧 Content | `skill-tree.js` | ✅ DONE |
 | P13.1 | Expand cloze sentences to 4,400+ dynamic sentences (14 thematic channels, Latinica/Ćirilica script parity, SR ↔ EN direction toggle, stem matching, typo tolerance & endless mode) | 🔧 Content/Enhance | `cloze.js`, `question-engine.js`, `app.js` | ✅ DONE |
-| P14.1 | Add dozens more AI roleplay scenarios | 🔧 Content | `roleplay.js` | ⬜ TODO |
+| P14.1 | Add dozens more AI roleplay scenarios (verified: 50 `RANDOM_TOPICS` scenarios on disk) | 🔧 Content | `roleplay.js` | ✅ DONE |
 
 ### 🟡 Medium Priority — New Features
 
@@ -113,7 +114,7 @@
 | P3.1 | Štampana/Pisana script display toggle in Settings | 🆕 New | `app.js`, `index.html` | ✅ DONE |
 | P3.2 | Dedicated printed vs. cursive letter lessons | 🆕 New | `skill-tree.js`, `question-engine.js` | ✅ DONE |
 | P4.1 | Canvas finger-tracing engine for Cyrillic | 🆕 New | New file or `app.js` | ✅ DONE |
-| P6.1 | Smart error review with SuperMemo-2 SRS prioritization | 🔧 Enhance | `srs-engine.js`, `app.js`, `question-engine.js`, `index.html` | ✅ DONE |
+| P6.1 | True SuperMemo-2 SRS Algorithm, Smart Error Review & Mistake Vault 2.0 (merged duplicate `P6.1` rows) | 🔧 Enhance | `srs-engine.js`, `app.js`, `question-engine.js`, `index.html` | ✅ DONE |
 | P7.1 | Streak Freeze (Štit za Niz) purchase/earn | 🆕 New | `shop-engine.js`, `app.js` | ✅ DONE |
 | P7.2 | Daily Quests shop & Mystery Chests | 🆕 New | `shop-engine.js`, `index.html` | ✅ DONE |
 | P17.1 | Hands-free commute audio mode (Pimsleur-style) | 🆕 New | `commute.js`, `index.html` | ✅ DONE |
@@ -140,7 +141,6 @@
 | P37.1 | Ultimate Streak Retention & Duolingo Addiction Engine | 🆕 New | `streak-retention.js`, `app.js`, `index.html` | ✅ DONE |
 | P45.1 | SerboReels — TikTok-Style Video Immersion (Zero-Clipping Responsive Subtitle Card, Cough-Aware Accurate Dialogue Timing, Natural Karaoke Sync, Middle-Centered Action Rail, 1-Tap Word Seek & Inspector, Profile Direction Sync, Bottom Scrubber & ⏪ -5s Rewind, Pure Latinica, Auto-Loop) | 🆕 New | `serbo-reels.js`, `index.html` | ✅ DONE |
 | P36.1 | Database Migration Engine (Versioned Non-Destructive IndexedDB Upsert) | 🆕 New | `db.js`, `seed-data.js` | ✅ DONE |
-| P6.1 | True SuperMemo-2 SRS Algorithm & Mistake Vault 2.0 | 🆕 New | `srs-engine.js`, `app.js`, `index.html` | ✅ DONE |
 | P38.1 | Smart Paced Story Mode (AI + Offline Procedural Weak Words Weaver) | 🆕 New | `smart-story.js`, `index.html`, `stories.js` | ✅ DONE |
 | P12.1 | Local Trophy Cabinet & Achievement Medals ("Vitrina sa Trofejima") | 🆕 New | `trophy-cabinet.js`, `arcade.js`, `index.html` | ✅ DONE |
 | P41.1 | Interactive Grammar Sandbox & 2-in-1 Sentence Builder Hub | 🆕 New | `grammar-sandbox.js`, `arcade.js`, `index.html` | ✅ DONE |
@@ -182,7 +182,7 @@
 | P54.2 | "Učionica 2.0" Full A1–C2 Curriculum (4 Semesters / 16 Weeks / 80 Periods, 137/137 Categories), Interactive Chalkboard, 16 Field Trips, Recess Blitz, Week Test-Out & Classmates Ranking | 🔧 Upgrade | `classroom.js`, `app.js`, `hint-engine.js`, `index.html`, `sw.js` | ✅ DONE |
 | P54.3 | "Učionica 2.1" Primary Foundation (100% Latinica, 30/30 Letters A–Ž, Prvo Čitanje Bridge, Complete 0–1,000 Numbers + Live Builder & Grammar Mini-Tables) | 🔧 Upgrade | `classroom.js`, `seed-data.js`, `index.html`, `sw.js`, `app.js` | ✅ DONE |
 | P55.1 | Spoken Voice-to-Voice AI Language Tutor (Native Walkie-Talkie Loop + Live Teacher Chalkboard) | 🆕 New | `app.js`, `voice-tutor.js`, `classroom.js`, `touch-haptics.js`, `index.html`, `sw.js` | ✅ DONE |
-| P56.1 | 3-Day Streak ➔ 30-Minute VIP "God Mode" All-Access Pass | 🆕 New | `app.js`, `index.html`, `streak-retention.js` | ⬜ TODO |
+| P56.1 | 3-Day Streak ➔ 30-Minute VIP "God Mode" All-Access Pass (v31) | 🆕 New | `app.js`, `index.html`, `touch-haptics.js`, `streak-retention.js`, `sw.js` | ✅ DONE |
 
 ---
 
@@ -195,19 +195,20 @@
 | Learning Modules | 7/7 | 0 |
 | Entertainment & Media | 5/5 | 0 |
 | AI & Audio | 4/4 | 0 |
+| Mobile Hardening & Release Milestones (v14–v31) | 24/24 | 0 |
 | Gamification & Stats | 7/7 | 0 |
-| Content Expansion (P1-P5, P13-P14, P53) | 3/9 | 6 |
-| New Features (P3-P7, P17, P52, P54-P56) | 12/13 | 1 |
-| Deployment (P18-P20, P39, P40) | 5/8 | 3 |
-| Moonshots (P12.2, P21-P22, P24.2, P43.3, P48-P51) | 10/20 | 10 |
-| **TOTAL** | **56/82** | **26** |
+| High Priority Roadmap (P1, P2, P5, P13, P14) | 10/10 | 0 |
+| Medium Priority Roadmap (P3, P4, P6, P7, P17, P30, P31) | 9/9 | 0 |
+| Lower Priority Roadmap (P12, P18–P20, P24–P28, P32–P47) | 26/27 | 1 |
+| Future & Recent Upgrades (P12.2, P20.3–P22.4, P24.2, P32, P40.2, P48–P56) | 15/27 | 12 |
+| **TOTAL (All Checklists & Unique Roadmap Rows)** | **115/128** | **13** |
 
 > [!NOTE]
-> **Pre-UAF Checkpoint Audit (2026-12-20, base commit `4e4cc82`):**
-> - Table row audit found `56` `DONE` rows (including duplicate `P6.1` rows), `6` `TODO` rows, and `12` `FUTURE` rows (`74` rows total). Rows `P2.1`, `P2.2`, `P5.1`, and `P14.1` remain `⬜ TODO` pending explicit content-depth verification even though `reminders.md` marks Priorities 2, 5, and 14 done historically.
-> - `www/` matches root source files byte-for-byte (`0` diffs, `v30`). However, `android/app/src/main/assets/public/` has **14 stale/missing files** vs `www/` (`classroom.js`, `hint-engine.js`, `voice-tutor.js` missing; 11 files stale). Run `sync_android.py` only when authorized and Android tooling is ready.
-> - `package-lock.json` exists locally but is excluded by `.gitignore` (preserved in local snapshots).
-> - Next unstarted feature task: **`P56.1`** (3-Day Streak → 30-Minute VIP "God Mode" Pass).
+> **v31 Housekeeping & Verification Audit (2026-12-20):**
+> - Exact unique `P*` table rows: `73` (`60` `✅ DONE`, `1` `⬜ TODO` = **`P20.2`** Google Play Store submission, `12` `⬜ FUTURE`).
+> - Verified on disk & reconciled: `P2.1` (`83` nodes in `skill-tree.js`), `P2.2` (Travel/Business/Dating/Tenses/Cases present), `P5.1` (`83` `guideHtml` guides), `P14.1` (`50` `RANDOM_TOPICS` in `roleplay.js`), and `P56.1` (30-min VIP pass implemented & VM-tested). Merged the two historical `P6.1` rows into a single row under Medium Priority without losing any scope description.
+> - Three-way web asset parity verified byte-for-byte (`0` missing, `0` stale): root ↔ `www/` ↔ `android/app/src/main/assets/public/` (`v31`). No Gradle/AAB build was run (Build Gating preserved until `"RUN FINAL BUILD"` + Android SDK setup).
+> - Next pre-launch priority: **`P20.2`** (Google Play Store submission: real-device sweep, privacy policy, store listing/screenshots, Google Sign-In, RevenueCat/Billing, and signed AAB once Java 17+ & Android SDK are installed).
 
 ---
 

@@ -17,6 +17,9 @@
     const StreakEngine = {
         STORAGE_KEY: 'serbolingo_streak_retention',
         REPAIR_COST_GEMS: 150,
+        VIP_DURATION_MIN: 30,
+        VIP_MILESTONES: [3, 7, 14, 30, 50, 100],
+        _vipTickerInterval: null,
 
         // --- Streak Society VIP Tiers ---
         SOCIETY_TIERS: [
@@ -159,6 +162,9 @@
                     const parsed = JSON.parse(raw);
                     if (!parsed.reminderTime) parsed.reminderTime = '19:00';
                     if (parsed.reminderNote === undefined) parsed.reminderNote = '';
+                    if (!Array.isArray(parsed.celebratedMilestones)) parsed.celebratedMilestones = [];
+                    if (!Array.isArray(parsed.celebratedVipMilestones)) parsed.celebratedVipMilestones = [];
+                    if (parsed.vipPass === undefined) parsed.vipPass = null;
                     return parsed;
                 }
             } catch (e) {
@@ -168,6 +174,8 @@
                 notificationsEnabled: false,
                 lastNotificationDate: null,
                 celebratedMilestones: [],
+                celebratedVipMilestones: [],
+                vipPass: null,
                 reminderTime: '19:00',
                 reminderNote: ''
             };
@@ -183,14 +191,22 @@
 
         // --- Initialization ---
         init: function () {
+            this.checkVipStatus(true);
             this.updateHeaderUI();
+            this.updateVipHeaderUI();
             this.renderHomeBanner();
             this.checkBrokenStreak();
             this.checkStreakSocietyMilestone();
 
+            // Resume 1s VIP countdown ticker if a pass is already active
+            if (this.isVipActive()) {
+                this.startVipTicker();
+            }
+
             // Periodic 60s ticker for countdown and risk alerts
             if (!this._tickerInterval) {
                 this._tickerInterval = setInterval(() => {
+                    this.checkVipStatus(false);
                     this.checkStreakRisk();
                     this.updateHeaderUI();
                     this.renderHomeBanner();
@@ -200,6 +216,239 @@
 
             // Sync notification toggle UI in profile if present
             this.updateProfileNotificationUI();
+        },
+
+        // --- Priority 56: 3-Day Streak → 30-Minute VIP "God Mode" Pass ---
+        isVipActive: function () {
+            const data = this.getRetentionData();
+            const vip = data.vipPass;
+            return !!(vip && vip.activeUntil && Date.now() < vip.activeUntil);
+        },
+
+        getVipRemainingMs: function () {
+            const data = this.getRetentionData();
+            const vip = data.vipPass;
+            if (!vip || !vip.activeUntil) return 0;
+            return Math.max(0, vip.activeUntil - Date.now());
+        },
+
+        formatVipCountdown: function (ms) {
+            const totalSec = Math.max(0, Math.ceil((ms || 0) / 1000));
+            const mins = Math.floor(totalSec / 60);
+            const secs = totalSec % 60;
+            return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+        },
+
+        activateVipPass: function (durationMin = 30, triggerStreak = 3, showModal = true) {
+            const data = this.getRetentionData();
+            const now = Date.now();
+            const durMs = Math.max(1, Number(durationMin) || this.VIP_DURATION_MIN) * 60 * 1000;
+            const appState = window.appState || window.state;
+
+            data.vipPass = {
+                startedAt: now,
+                activeUntil: now + durMs,
+                durationMin: Number(durationMin) || this.VIP_DURATION_MIN,
+                triggerStreak: Number(triggerStreak) || 3,
+                startXp: appState ? (appState.xp || 0) : 0,
+                xpEarned: 0,
+                wordsLearned: 0,
+                expiredShown: false
+            };
+
+            if (!data.celebratedVipMilestones.includes(triggerStreak)) {
+                data.celebratedVipMilestones.push(triggerStreak);
+            }
+            this.saveRetentionData(data);
+
+            this.startVipTicker();
+            this.updateVipHeaderUI();
+            this.renderHomeBanner();
+            if (window.app && window.app.updateStatsUI) window.app.updateStatsUI();
+
+            if (showModal) {
+                this.openVipModal('unlock');
+            }
+            return data.vipPass;
+        },
+
+        recordVipActivity: function (xpDelta = 0, wordsDelta = 0) {
+            const data = this.getRetentionData();
+            const vip = data.vipPass;
+            if (!vip || !vip.activeUntil || Date.now() >= vip.activeUntil) return false;
+            vip.xpEarned = (vip.xpEarned || 0) + Math.max(0, Number(xpDelta) || 0);
+            vip.wordsLearned = (vip.wordsLearned || 0) + Math.max(0, Number(wordsDelta) || 0);
+            this.saveRetentionData(data);
+            return true;
+        },
+
+        checkVipStatus: function (isBoot = false) {
+            const data = this.getRetentionData();
+            const vip = data.vipPass;
+            if (!vip || !vip.activeUntil) return false;
+
+            if (Date.now() < vip.activeUntil) {
+                return true;
+            }
+
+            // Pass just expired — preserve stats for summary and restore standard tier safely
+            if (!vip.expiredShown) {
+                const summary = {
+                    durationMin: vip.durationMin || this.VIP_DURATION_MIN,
+                    triggerStreak: vip.triggerStreak || 3,
+                    xpEarned: vip.xpEarned || 0,
+                    wordsLearned: vip.wordsLearned || 0
+                };
+                data.vipPass = null;
+                data.lastVipSummary = summary;
+                this.saveRetentionData(data);
+                this.stopVipTicker();
+                this.updateVipHeaderUI();
+                this.renderHomeBanner();
+                if (window.app && window.app.updateStatsUI) window.app.updateStatsUI();
+
+                setTimeout(() => this.openVipModal('expired', summary), isBoot ? 700 : 100);
+            } else {
+                data.vipPass = null;
+                this.saveRetentionData(data);
+                this.stopVipTicker();
+                this.updateVipHeaderUI();
+            }
+            return false;
+        },
+
+        startVipTicker: function () {
+            if (this._vipTickerInterval) return;
+            this._vipTickerInterval = setInterval(() => {
+                if (!this.isVipActive()) {
+                    this.checkVipStatus(false);
+                    return;
+                }
+                this.updateVipHeaderUI();
+            }, 1000);
+        },
+
+        stopVipTicker: function () {
+            if (this._vipTickerInterval) {
+                clearInterval(this._vipTickerInterval);
+                this._vipTickerInterval = null;
+            }
+        },
+
+        updateVipHeaderUI: function () {
+            const banner = document.getElementById('header-vip-banner');
+            const timerEl = document.getElementById('header-vip-timer');
+            const heartsEl = document.getElementById('hearts-display');
+            const appState = window.appState || window.state;
+            const active = this.isVipActive();
+
+            if (banner) {
+                if (active) {
+                    banner.classList.remove('hidden');
+                    if (timerEl) timerEl.textContent = this.formatVipCountdown(this.getVipRemainingMs());
+                } else {
+                    banner.classList.add('hidden');
+                }
+            }
+
+            if (heartsEl) {
+                if (active) {
+                    heartsEl.textContent = '∞';
+                    heartsEl.classList.add('text-amber-500', 'font-black');
+                } else {
+                    heartsEl.classList.remove('text-amber-500');
+                    if (appState) heartsEl.textContent = appState.hearts;
+                }
+            }
+        },
+
+        openVipModal: function (mode = 'unlock', summaryOverride = null) {
+            const modal = document.getElementById('vip-pass-modal');
+            const content = document.getElementById('vip-pass-modal-content');
+            if (!modal || !content) return;
+
+            const appState = window.appState || window.state;
+            const isSr = appState && appState.settings ? (appState.settings.hardcoreImmersion || appState.settings.learningDirection !== 'en_to_sr') : true;
+            const data = this.getRetentionData();
+
+            if (mode === 'expired') {
+                const s = summaryOverride || data.lastVipSummary || { durationMin: 30, xpEarned: 0, wordsLearned: 0 };
+                content.innerHTML = `
+                    <div class="text-center space-y-4">
+                        <div class="text-5xl">⏳</div>
+                        <div>
+                            <p class="text-[10px] font-black uppercase tracking-widest text-amber-400">${isSr ? 'VIP Sesija Završena' : 'VIP Session Ended'}</p>
+                            <h3 class="text-xl font-black text-white mt-1">${isSr ? 'Sjajno si iskoristio/la 30 minuta!' : 'Awesome 30-Minute VIP Run!'}</h3>
+                            <p class="text-xs text-slate-300 mt-1">${isSr ? 'Tvoj napredak, niz i XP ostaju 100% sačuvani.' : 'All your XP, streak, and progress are safely saved.'}</p>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2.5 bg-slate-800/80 border border-amber-500/30 rounded-2xl p-3.5">
+                            <div>
+                                <div class="text-2xl font-black text-amber-400">+${s.xpEarned || 0}</div>
+                                <div class="text-[10px] font-bold text-slate-400 uppercase">${isSr ? 'Osvojeni XP' : 'XP Earned'}</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-black text-emerald-400">${s.wordsLearned || 0}</div>
+                                <div class="text-[10px] font-bold text-slate-400 uppercase">${isSr ? 'Vežbanih Reči' : 'Words Practiced'}</div>
+                            </div>
+                        </div>
+                        <p class="text-[11px] font-bold text-slate-300 leading-relaxed">
+                            ${isSr ? '🔥 Nastavi svoj niz do 7 dana za sledeću besplatnu VIP rundu — ili otključaj trajni VIP uskoro u Prodavnici!' : '🔥 Keep your streak going to day 7 for another free VIP pass — full VIP arrives soon on Google Play!'}
+                        </p>
+                        <div class="space-y-2 pt-1">
+                            <button onclick="StreakEngine.closeVipModal(); if(window.ShopEngine) ShopEngine.openShop();" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider active:scale-95 transition-transform cursor-pointer">
+                                ${isSr ? '🛒 Pogledaj Pogodnosti' : '🛒 Explore Perks'}
+                            </button>
+                            <button onclick="StreakEngine.closeVipModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs active:scale-95 transition-transform cursor-pointer">
+                                ${isSr ? 'Nastavi Besplatno' : 'Continue Free'}
+                            </button>
+                        </div>
+                    </div>`;
+            } else {
+                const vip = data.vipPass || { durationMin: 30, triggerStreak: 3 };
+                const remaining = this.formatVipCountdown(this.getVipRemainingMs() || 30 * 60 * 1000);
+                content.innerHTML = `
+                    <div class="text-center space-y-4">
+                        <div class="text-6xl animate-bounce">👑</div>
+                        <div>
+                            <p class="text-[10px] font-black uppercase tracking-widest text-amber-300">🔥 ${vip.triggerStreak} ${isSr ? 'DANA NIZA!' : 'DAY STREAK!'}</p>
+                            <h3 class="text-xl font-black text-white mt-1 leading-snug">${isSr ? `Čestitamo! ${vip.durationMin} Minuta VIP Pristupa!` : `Congrats! ${vip.durationMin} Min Free VIP Access!`}</h3>
+                            <p class="text-xs font-bold text-amber-200 mt-1">⏳ ${isSr ? 'Tajmer upravo teče:' : 'Timer running now:'} <span class="font-black text-white">${remaining}</span></p>
+                        </div>
+                        <div class="text-left space-y-2 bg-slate-800/80 border border-amber-400/40 rounded-2xl p-3.5 text-xs font-bold text-slate-200">
+                            <div class="flex items-center gap-2"><span>❤️</span><span>${isSr ? 'Neograničena srca (∞) bez gubitka' : 'Unlimited hearts (∞) — zero penalties'}</span></div>
+                            <div class="flex items-center gap-2"><span>🎙️</span><span>${isSr ? 'Govorni AI Profesor + Tabla uživo' : 'Spoken Voice AI Tutor & Live Chalkboard'}</span></div>
+                            <div class="flex items-center gap-2"><span>🏫</span><span>${isSr ? 'Puna Učionica, audio vežbe i sve igre' : 'Full Classroom, audio clips & all Arcade games'}</span></div>
+                        </div>
+                        <div class="space-y-2 pt-1">
+                            <button onclick="StreakEngine.closeVipModal()" class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 font-black text-xs uppercase tracking-wider shadow-lg active:scale-95 transition-transform cursor-pointer">
+                                ${isSr ? '🚀 Iskoristi 30 Min VIP Odmah!' : '🚀 Enjoy 30 Min VIP Now!'}
+                            </button>
+                            <button onclick="StreakEngine.openVipMilestoneCard(${vip.triggerStreak})" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-amber-200 font-bold text-xs active:scale-95 transition-transform cursor-pointer">
+                                ${isSr ? '📲 Podeli Niz na Story' : '📲 Share Streak Card'}
+                            </button>
+                        </div>
+                    </div>`;
+                if (window.app && window.app.fireConfetti) window.app.fireConfetti();
+                if (window.TouchHaptics) TouchHaptics.vibrate('celebrate');
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            document.body.classList.add('overflow-hidden');
+        },
+
+        openVipMilestoneCard: function (days) {
+            this.closeVipModal();
+            this.openMilestoneCard(days);
+        },
+
+        closeVipModal: function () {
+            const modal = document.getElementById('vip-pass-modal');
+            if (modal) {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+            document.body.classList.remove('overflow-hidden');
         },
 
         // --- Time & Risk Calculations ---
@@ -404,6 +653,9 @@
                 data.celebratedMilestones.push(7);
                 this.saveRetentionData(data);
                 setTimeout(() => this.openMilestoneCard(7), 1000);
+            } else if (streak === 3 && this.isLessonDoneToday() && !data.celebratedVipMilestones.includes(3) && !this.isVipActive()) {
+                // Returning learners already on a 3-day streak claim their 30-min VIP pass once
+                setTimeout(() => this.activateVipPass(this.VIP_DURATION_MIN, 3, true), 900);
             }
         },
 
@@ -413,6 +665,26 @@
 
             const milestones = [3, 7, 14, 30, 50, 100];
             const data = this.getRetentionData();
+            let vipTriggered = false;
+
+            if (this.VIP_MILESTONES.includes(newStreak) && !data.celebratedVipMilestones.includes(newStreak)) {
+                vipTriggered = true;
+                if (!data.celebratedMilestones.includes(newStreak)) {
+                    data.celebratedMilestones.push(newStreak);
+                }
+                this.saveRetentionData(data);
+                if (newStreak === 7 && window.ShopEngine) {
+                    const sData = window.ShopEngine.getShopData();
+                    if (sData.streakFreezes < 3) {
+                        sData.streakFreezes += 1;
+                        window.ShopEngine.saveShopData(sData);
+                    }
+                }
+                setTimeout(() => {
+                    this.activateVipPass(this.VIP_DURATION_MIN, newStreak, true);
+                }, 650);
+                return;
+            }
 
             if (milestones.includes(newStreak) && !data.celebratedMilestones.includes(newStreak)) {
                 data.celebratedMilestones.push(newStreak);
@@ -427,9 +699,11 @@
                     }
                 }
 
-                setTimeout(() => {
-                    this.openMilestoneCard(newStreak);
-                }, 800);
+                if (!vipTriggered) {
+                    setTimeout(() => {
+                        this.openMilestoneCard(newStreak);
+                    }, 800);
+                }
             }
         },
 
@@ -470,11 +744,32 @@
                 flameEl.className = `text-6xl mx-auto transition-transform ${isDone ? 'flame-active-glow' : atRisk ? 'streak-risk-alarm' : ''}`;
             }
 
-            // 2. Shield (Freeze) Inventory Status
+            // 2. Shield (Freeze) Inventory Status + VIP Pass Status
             const shieldEl = document.getElementById('streak-hub-shields');
+            const vipActive = this.isVipActive();
+            const vipHtml = vipActive
+                ? `<div class="flex items-center justify-between p-3.5 mb-2.5 rounded-2xl bg-gradient-to-r from-amber-950/90 to-yellow-950/80 border-2 border-amber-400/70">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <span class="text-2xl shrink-0">👑</span>
+                            <div class="min-w-0">
+                                <div class="text-xs font-black text-amber-300">VIP All-Access Aktivan!</div>
+                                <div class="text-[10px] font-bold text-amber-100/90">Neograničena srca (∞) • Još ${this.formatVipCountdown(this.getVipRemainingMs())}</div>
+                            </div>
+                        </div>
+                        <button onclick="StreakEngine.closeStreakModal(); StreakEngine.openVipModal('unlock');" class="px-2.5 py-1 bg-amber-400 text-slate-950 font-black text-[10px] rounded-xl shrink-0 cursor-pointer">Detalji</button>
+                   </div>`
+                : `<div class="flex items-center justify-between p-3 mb-2.5 rounded-2xl bg-amber-950/30 border border-amber-500/30">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <span class="text-xl shrink-0">⏳</span>
+                            <div class="min-w-0">
+                                <div class="text-[11px] font-black text-amber-300">30-Min VIP "God Mode" Nagrada</div>
+                                <div class="text-[10px] font-bold text-slate-400">Dostigni 3, 7, 14, 30, 50 ili 100 dana niza!</div>
+                            </div>
+                        </div>
+                   </div>`;
             if (shieldEl && window.ShopEngine) {
                 const freezeCount = window.ShopEngine.getShopData().streakFreezes || 0;
-                shieldEl.innerHTML = `
+                shieldEl.innerHTML = vipHtml + `
                 <div class="flex items-center justify-between p-3.5 rounded-2xl bg-slate-800/80 border border-slate-700/60">
                     <div class="flex items-center gap-3">
                         <span class="text-2xl">🛡️</span>
@@ -914,7 +1209,7 @@
                     try {
                         new Notification('🔥 SerboLingo Niz Aktivan!', {
                             body: 'Podsetnici su uključeni. Dobićeš nežno upozorenje u 19:00 ako tvoj niz bude u opasnosti!',
-                            icon: 'icons/icon-192.png'
+                            icon: './icon-192.png'
                         });
                     } catch (e) {
                         // Ignore notification spawn issue on some mobile browsers
@@ -969,7 +1264,7 @@
                 try {
                     new Notification('⚠️ SerboLingo Podsetnik (Test)', {
                         body: bodyText,
-                        icon: 'icons/icon-192.png'
+                        icon: './icon-192.png'
                     });
                     if (window.app && window.app.showToast) {
                         window.app.showToast('🔔 Test obaveštenje uspešno poslato!', 'success');
@@ -983,7 +1278,7 @@
                         try {
                             new Notification('⚠️ SerboLingo Podsetnik (Test)', {
                                 body: bodyText,
-                                icon: 'icons/icon-192.png'
+                                icon: './icon-192.png'
                             });
                             if (window.app && window.app.showToast) {
                                 window.app.showToast('🔔 Test obaveštenje uspešno poslato!', 'success');
@@ -1026,7 +1321,7 @@
                         body: (streak > 0
                             ? `Ostalo je još par sati do ponoći! Uradi 1 brzu lekciju da ne izgubiš niz od ${streak} dana! 🔥`
                             : 'Ne zaboravi svoju današnju lekciju srpskog jezika! 🚀') + note,
-                        icon: 'icons/icon-192.png'
+                        icon: './icon-192.png'
                     });
                     data.lastNotificationDate = today;
                     this.saveRetentionData(data);

@@ -20,7 +20,7 @@
     <script>
         // Version-Gated Code Cache Purge & Auto-Updater (Safe: Never touches user progress, XP, or streaks)
         (function() {
-            const CURRENT_APP_VERSION = '30';
+            const CURRENT_APP_VERSION = '31';
             try {
                 const storedVersion = localStorage.getItem('serbolingo_app_version');
                 if (storedVersion && storedVersion !== CURRENT_APP_VERSION) {
@@ -342,6 +342,13 @@
                 </button>
             </div>
         </div>
+        <!-- Priority 56: Floating 30-Minute VIP "God Mode" Countdown Banner -->
+        <button id="header-vip-banner" type="button" onclick="if(window.StreakEngine) StreakEngine.openVipModal('unlock')"
+            class="hidden w-full bg-gradient-to-r from-amber-500 via-yellow-400 to-amber-500 text-slate-950 px-3 py-1 text-[11px] font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-sm cursor-pointer">
+            <span>👑</span>
+            <span>VIP: <span id="header-vip-timer">30:00</span></span>
+            <span class="hidden sm:inline opacity-80">• ∞ Hearts • Voice Tutor</span>
+        </button>
     </header>
 
     <main id="app-container" class="flex-1 overflow-y-auto relative max-w-xl mx-auto w-full hidden">
@@ -1596,12 +1603,12 @@
                     </div>
                     <div>
                         <h4 class="text-xs font-black text-slate-800 dark:text-white">Ažuriranje & Čišćenje Keša Koda</h4>
-                        <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">Osvežava aplikaciju na najnoviju verziju koda (v30). Tvoj napredak i XP ostaju 100% sačuvani.</p>
+                        <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">Osvežava aplikaciju na najnoviju verziju koda (v31). Tvoj napredak i XP ostaju 100% sačuvani.</p>
                     </div>
                 </div>
                 <button onclick="app.purgeCodeCacheAndReload()"
                     class="w-full py-2.5 px-3 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-xl font-bold text-xs border border-blue-200 dark:border-blue-800 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                    <span>⚡</span> <span>Očisti Keš Koda & Učitaj Najnoviju Verziju (v30)</span>
+                    <span>⚡</span> <span>Očisti Keš Koda & Učitaj Najnoviju Verziju (v31)</span>
                 </button>
             </div>
 
@@ -2563,6 +2570,14 @@
         </div>
     </div>
 
+    <!-- Priority 56: 3-Day Streak → 30-Minute VIP "God Mode" Pass Modal -->
+    <div id="vip-pass-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[295] items-center justify-center p-4 fade-in">
+        <div class="max-w-sm w-full bg-slate-900 border-2 border-amber-400/70 rounded-3xl shadow-2xl overflow-hidden p-5 relative">
+            <button onclick="StreakEngine.closeVipModal()" aria-label="Close VIP Modal" class="absolute top-3 right-3 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-black text-xs cursor-pointer">✕</button>
+            <div id="vip-pass-modal-content"></div>
+        </div>
+    </div>
+
     <!-- ========================================== -->
     <!-- PRIORITY 45: SERBOREELS VIDEO FEED MODAL   -->
     <!-- ========================================== -->
@@ -2995,44 +3010,44 @@
             </div>
         </div>
     </div>
-    <script src="seed-data.js?v=30" charset="UTF-8"></script>
-    <script src="basics-data.js?v=30" charset="UTF-8"></script>
-    <script src="db.js?v=30" charset="UTF-8"></script>
-    <script src="alphabet-data.js?v=30" charset="UTF-8"></script>
-    <script src="explore-hub.js?v=30" charset="UTF-8"></script>
-    <script src="karaoke.js?v=30" charset="UTF-8"></script>
-    <script src="question-engine.js?v=30" charset="UTF-8"></script>
-    <script src="skill-tree.js?v=30" charset="UTF-8"></script>
-    <script src="roleplay.js?v=30" charset="UTF-8"></script>
-    <script src="voice-tutor.js?v=30" charset="UTF-8"></script>
-    <script src="stories.js?v=30" charset="UTF-8"></script>
-    <script src="cloze.js?v=30" charset="UTF-8"></script>
-    <script src="slang.js?v=30" charset="UTF-8"></script>
-    <script src="pitch-accent.js?v=30" charset="UTF-8"></script>
-    <script src="rhythm.js?v=30" charset="UTF-8"></script>
-    <script src="ghost-arena.js?v=30" charset="UTF-8"></script>
-    <script src="arcade.js?v=30" charset="UTF-8"></script>
-    <script src="trophy-cabinet.js?v=30" charset="UTF-8"></script>
-    <script src="monty-winner.js?v=30" charset="UTF-8"></script>
-    <script src="visual-lens.js?v=30" charset="UTF-8"></script>
-    <script src="commute.js?v=30" charset="UTF-8"></script>
-    <script src="shop-engine.js?v=30" charset="UTF-8"></script>
-    <script src="hint-engine.js?v=30" charset="UTF-8"></script>
-    <script src="classroom.js?v=30" charset="UTF-8"></script>
-    <script src="placement-test.js?v=30" charset="UTF-8"></script>
-    <script src="league-system.js?v=30" charset="UTF-8"></script>
-    <script src="srs-engine.js?v=30" charset="UTF-8"></script>
-    <script src="touch-haptics.js?v=30" charset="UTF-8"></script>
-    <script src="grammar-tooltips.js?v=30" charset="UTF-8"></script>
-    <script src="grammar-sandbox.js?v=30" charset="UTF-8"></script>
-    <script src="immersion-clips.js?v=30" charset="UTF-8"></script>
-    <script src="streak-retention.js?v=30" charset="UTF-8"></script>
-    <script src="serbo-reels.js?v=30" charset="UTF-8"></script>
-    <script src="smart-story.js?v=30" charset="UTF-8"></script>
-    <script src="language-exchange.js?v=30" charset="UTF-8"></script>
-    <script src="community-forum.js?v=30" charset="UTF-8"></script>
-    <script src="bug-report.js?v=30" charset="UTF-8"></script>
-    <script src="app.js?v=30" charset="UTF-8"></script>
+    <script src="seed-data.js?v=31" charset="UTF-8"></script>
+    <script src="basics-data.js?v=31" charset="UTF-8"></script>
+    <script src="db.js?v=31" charset="UTF-8"></script>
+    <script src="alphabet-data.js?v=31" charset="UTF-8"></script>
+    <script src="explore-hub.js?v=31" charset="UTF-8"></script>
+    <script src="karaoke.js?v=31" charset="UTF-8"></script>
+    <script src="question-engine.js?v=31" charset="UTF-8"></script>
+    <script src="skill-tree.js?v=31" charset="UTF-8"></script>
+    <script src="roleplay.js?v=31" charset="UTF-8"></script>
+    <script src="voice-tutor.js?v=31" charset="UTF-8"></script>
+    <script src="stories.js?v=31" charset="UTF-8"></script>
+    <script src="cloze.js?v=31" charset="UTF-8"></script>
+    <script src="slang.js?v=31" charset="UTF-8"></script>
+    <script src="pitch-accent.js?v=31" charset="UTF-8"></script>
+    <script src="rhythm.js?v=31" charset="UTF-8"></script>
+    <script src="ghost-arena.js?v=31" charset="UTF-8"></script>
+    <script src="arcade.js?v=31" charset="UTF-8"></script>
+    <script src="trophy-cabinet.js?v=31" charset="UTF-8"></script>
+    <script src="monty-winner.js?v=31" charset="UTF-8"></script>
+    <script src="visual-lens.js?v=31" charset="UTF-8"></script>
+    <script src="commute.js?v=31" charset="UTF-8"></script>
+    <script src="shop-engine.js?v=31" charset="UTF-8"></script>
+    <script src="hint-engine.js?v=31" charset="UTF-8"></script>
+    <script src="classroom.js?v=31" charset="UTF-8"></script>
+    <script src="placement-test.js?v=31" charset="UTF-8"></script>
+    <script src="league-system.js?v=31" charset="UTF-8"></script>
+    <script src="srs-engine.js?v=31" charset="UTF-8"></script>
+    <script src="touch-haptics.js?v=31" charset="UTF-8"></script>
+    <script src="grammar-tooltips.js?v=31" charset="UTF-8"></script>
+    <script src="grammar-sandbox.js?v=31" charset="UTF-8"></script>
+    <script src="immersion-clips.js?v=31" charset="UTF-8"></script>
+    <script src="streak-retention.js?v=31" charset="UTF-8"></script>
+    <script src="serbo-reels.js?v=31" charset="UTF-8"></script>
+    <script src="smart-story.js?v=31" charset="UTF-8"></script>
+    <script src="language-exchange.js?v=31" charset="UTF-8"></script>
+    <script src="community-forum.js?v=31" charset="UTF-8"></script>
+    <script src="bug-report.js?v=31" charset="UTF-8"></script>
+    <script src="app.js?v=31" charset="UTF-8"></script>
 </body>
 
 </html>

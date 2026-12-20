@@ -487,7 +487,7 @@ const app = {
             if (action) {
                 setTimeout(() => {
                     if (action === 'streak' && window.StreakEngine) {
-                        window.StreakEngine.openStreakHub();
+                        window.StreakEngine.openStreakModal();
                     } else if (action === 'lens' && window.VisualLens) {
                         window.VisualLens.openModal();
                     } else if (action === 'flashcards') {
@@ -3731,6 +3731,9 @@ const app = {
 
                 state.dailyXP += 10;
                 state.correctAnswers++;
+                if (window.StreakEngine && typeof window.StreakEngine.recordVipActivity === 'function') {
+                    window.StreakEngine.recordVipActivity(10, 1);
+                }
 
                 // Update History
                 if (!state.history[today]) state.history[today] = { xp: 0, lessons: 0 };
@@ -3742,7 +3745,10 @@ const app = {
                 if (state.skills[skill] < 100) state.skills[skill] += 2;
             } else {
                 app.playSound('incorrect');
-                state.hearts--;
+                const isVipUnlimited = !!(window.StreakEngine && typeof window.StreakEngine.isVipActive === 'function' && window.StreakEngine.isVipActive());
+                if (!isVipUnlimited) {
+                    state.hearts--;
+                }
                 state.lastLessonMistakes = (state.lastLessonMistakes || 0) + 1;
                 
                 // Priority 6 + Phase 1: True SuperMemo-2 SRS Logic & Basics per-stage weakness tracking
@@ -4310,9 +4316,12 @@ const app = {
             window.HintEngine.updateBalanceUI();
         }
         
-        // Priority 37: Sync Streak Retention Header & Banner
+        // Priority 37 & 56: Sync Streak Retention Header, VIP Countdown & Banner
         if (window.StreakEngine) {
             window.StreakEngine.updateHeaderUI();
+            if (typeof window.StreakEngine.updateVipHeaderUI === 'function') {
+                window.StreakEngine.updateVipHeaderUI();
+            }
             window.StreakEngine.renderHomeBanner();
         }
         
@@ -5933,7 +5942,7 @@ CRITICAL CONSTRAINTS:
             if (window.sessionStorage) {
                 try { sessionStorage.clear(); } catch(e){}
             }
-            localStorage.setItem('serbolingo_app_version', '30');
+            localStorage.setItem('serbolingo_app_version', '31');
             // Force bypass of Chrome mobile HTTP disk cache via timestamped redirect
             const freshUrl = window.location.origin + window.location.pathname + '?_hard=' + Date.now();
             window.location.replace(freshUrl);
