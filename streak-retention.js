@@ -264,6 +264,8 @@
             this.startVipTicker();
             this.updateVipHeaderUI();
             this.renderHomeBanner();
+            if (window.VipEngine && typeof window.VipEngine.syncVipUI === 'function') window.VipEngine.syncVipUI();
+            if (window.ClassroomEngine && typeof window.ClassroomEngine.renderHomeTrack === 'function') window.ClassroomEngine.renderHomeTrack();
             if (window.app && window.app.updateStatsUI) window.app.updateStatsUI();
 
             if (showModal) {
@@ -305,6 +307,8 @@
                 this.stopVipTicker();
                 this.updateVipHeaderUI();
                 this.renderHomeBanner();
+                if (window.VipEngine && typeof window.VipEngine.syncVipUI === 'function') window.VipEngine.syncVipUI();
+                if (window.ClassroomEngine && typeof window.ClassroomEngine.renderHomeTrack === 'function') window.ClassroomEngine.renderHomeTrack();
                 if (window.app && window.app.updateStatsUI) window.app.updateStatsUI();
 
                 setTimeout(() => this.openVipModal('expired', summary), isBoot ? 700 : 100);
@@ -340,10 +344,13 @@
             const timerEl = document.getElementById('header-vip-timer');
             const heartsEl = document.getElementById('hearts-display');
             const appState = window.appState || window.state;
-            const active = this.isVipActive();
+            const streakVipActive = this.isVipActive();
+            const anyVipActive = (window.VipEngine && typeof window.VipEngine.hasVipAccess === 'function')
+                ? window.VipEngine.hasVipAccess()
+                : streakVipActive;
 
             if (banner) {
-                if (active) {
+                if (streakVipActive) {
                     banner.classList.remove('hidden');
                     if (timerEl) timerEl.textContent = this.formatVipCountdown(this.getVipRemainingMs());
                 } else {
@@ -352,12 +359,12 @@
             }
 
             if (heartsEl) {
-                if (active) {
+                if (anyVipActive) {
                     heartsEl.textContent = '∞';
                     heartsEl.classList.add('text-amber-500', 'font-black');
                 } else {
                     heartsEl.classList.remove('text-amber-500');
-                    if (appState) heartsEl.textContent = appState.hearts;
+                    if (appState) heartsEl.textContent = String(appState.hearts ?? 5);
                 }
             }
         },
@@ -395,8 +402,8 @@
                             ${isSr ? '🔥 Nastavi svoj niz do 7 dana za sledeću besplatnu VIP rundu — ili otključaj trajni VIP uskoro u Prodavnici!' : '🔥 Keep your streak going to day 7 for another free VIP pass — full VIP arrives soon on Google Play!'}
                         </p>
                         <div class="space-y-2 pt-1">
-                            <button onclick="StreakEngine.closeVipModal(); if(window.ShopEngine) ShopEngine.openShop();" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider active:scale-95 transition-transform cursor-pointer">
-                                ${isSr ? '🛒 Pogledaj Pogodnosti' : '🛒 Explore Perks'}
+                            <button onclick="StreakEngine.closeVipModal(); if(window.VipEngine){ VipEngine.openPaywall('expired'); } else if(window.ShopEngine){ ShopEngine.openShop(); }" class="w-full py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-950 font-black text-xs uppercase tracking-wider active:scale-95 transition-transform cursor-pointer">
+                                ${isSr ? '👑 Otključaj Trajni VIP' : '👑 Unlock Permanent VIP'}
                             </button>
                             <button onclick="StreakEngine.closeVipModal()" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs active:scale-95 transition-transform cursor-pointer">
                                 ${isSr ? 'Nastavi Besplatno' : 'Continue Free'}
@@ -758,7 +765,7 @@
                         </div>
                         <button onclick="StreakEngine.closeStreakModal(); StreakEngine.openVipModal('unlock');" class="px-2.5 py-1 bg-amber-400 text-slate-950 font-black text-[10px] rounded-xl shrink-0 cursor-pointer">Detalji</button>
                    </div>`
-                : `<div class="flex items-center justify-between p-3 mb-2.5 rounded-2xl bg-amber-950/30 border border-amber-500/30">
+                : `<div class="flex items-center justify-between gap-2 p-3 mb-2.5 rounded-2xl bg-amber-950/30 border border-amber-500/30">
                         <div class="flex items-center gap-2.5 min-w-0">
                             <span class="text-xl shrink-0">⏳</span>
                             <div class="min-w-0">
@@ -766,6 +773,7 @@
                                 <div class="text-[10px] font-bold text-slate-400">Dostigni 3, 7, 14, 30, 50 ili 100 dana niza!</div>
                             </div>
                         </div>
+                        <button onclick="StreakEngine.closeStreakModal(); if(window.VipEngine) VipEngine.openPaywall('streak');" class="px-2.5 py-1 bg-amber-400 text-slate-950 font-black text-[10px] rounded-xl shrink-0 cursor-pointer">VIP Planovi</button>
                    </div>`;
             if (shieldEl && window.ShopEngine) {
                 const freezeCount = window.ShopEngine.getShopData().streakFreezes || 0;

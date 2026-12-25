@@ -342,6 +342,9 @@
             }
 
             if (!itemsContainer) return;
+            if (window.VipEngine && typeof window.VipEngine.syncShopBanner === 'function') {
+                window.VipEngine.syncShopBanner();
+            }
 
             itemsContainer.innerHTML = this.ITEMS.map(item => {
                 const name = isSrToEn ? item.name : item.nameEn;

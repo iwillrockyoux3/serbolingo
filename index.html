@@ -20,7 +20,7 @@
     <script>
         // Version-Gated Code Cache Purge & Auto-Updater (Safe: Never touches user progress, XP, or streaks)
         (function() {
-            const CURRENT_APP_VERSION = '31';
+            const CURRENT_APP_VERSION = '32';
             try {
                 const storedVersion = localStorage.getItem('serbolingo_app_version');
                 if (storedVersion && storedVersion !== CURRENT_APP_VERSION) {
@@ -701,13 +701,16 @@
                 </div>
 
                 <!-- Ghost Arena Launcher (Priority 21: Offline Ghost Multiplayer) -->
-                <div class="bg-gradient-to-r from-indigo-900/90 to-purple-900/90 border-2 border-indigo-500/40 rounded-2xl p-4 mb-4 shadow-lg shadow-indigo-950/30 flex items-center justify-between">
-                    <div class="flex items-center gap-3">
+                <div class="bg-gradient-to-r from-indigo-900/90 to-purple-900/90 border-2 border-indigo-500/40 rounded-2xl p-4 mb-4 shadow-lg shadow-indigo-950/30 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
                         <div class="w-12 h-12 rounded-xl bg-indigo-500/20 border border-indigo-400/30 flex items-center justify-center text-2xl shrink-0">
                             👻
                         </div>
-                        <div>
-                            <h3 class="text-white font-black text-base leading-tight">Duhovi Prijatelja</h3>
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <h3 class="text-white font-black text-base leading-tight">Duhovi Prijatelja</h3>
+                                <span id="ghost-arena-vip-badge" class="px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase bg-amber-400/20 border border-amber-400/60 text-amber-300">👑 VIP</span>
+                            </div>
                             <p class="text-indigo-200 text-xs font-medium">Offline duel protiv koda tvog prijatelja</p>
                         </div>
                     </div>
@@ -847,7 +850,8 @@
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Crossword</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startRecko()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-green-400">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startRecko()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-green-400">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">🟩</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Rečko</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Wordle Clone</p>
@@ -865,19 +869,22 @@
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Sorter</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startVoiceTranslator()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-teal-400">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startVoiceTranslator()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-teal-400">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">🧠</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Prevodilac</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Voice Translate</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startFreestyleRap()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-fuchsia-400">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startFreestyleRap()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-fuchsia-400">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">🎤</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Slobodni Stil</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Freestyle Rap</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startRapBattle()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-orange-500">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startRapBattle()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-orange-500">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">🔥</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Rep Bitka</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Rap Battle</p>
@@ -889,19 +896,22 @@
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Falling Words</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startLockout()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-red-600">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startLockout()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-red-600">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">☠️</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Ruski Rulet</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Deathmatch</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startBombDefusal()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-yellow-600">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startBombDefusal()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-yellow-600">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">💣</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Bomba</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Bomb Defusal</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startSpaceInvaders()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-purple-600">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startSpaceInvaders()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-purple-600">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">🛸</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Osvajači</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Space Invaders</p>
@@ -955,13 +965,15 @@
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Song Karaoke</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startVerbRacer()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-amber-400">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startVerbRacer()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-amber-400">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">🏎️</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Brza Trka</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Verb Racer</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startDuel()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-red-500">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startDuel()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-red-500">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">⚔️</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Dvoboj</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Quick Draw</p>
@@ -979,7 +991,8 @@
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Word Darts</p>
                     </button>
 
-                    <button onclick="ArcadeEngine.startDetective()" class="bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-indigo-500">
+                    <button data-vip-tile="true" onclick="ArcadeEngine.startDetective()" class="relative bg-white dark:bg-slate-800 p-4 rounded-2xl shadow-lg shadow-slate-200/50 dark:shadow-none border-2 border-slate-100 dark:border-slate-700 active:scale-95 transition-transform text-left group hover:border-indigo-500">
+                        <span data-vip-badge class="absolute top-2 right-2 px-1.5 py-0.5 rounded-full text-[9px] font-black uppercase tracking-wide bg-amber-400/20 border border-amber-400/60 text-amber-700 dark:text-amber-300">👑 VIP</span>
                         <div class="text-3xl mb-2 group-hover:scale-110 transition-transform origin-left">🕵️</div>
                         <h4 class="font-black text-slate-800 dark:text-white text-sm">Detektiv</h4>
                         <p class="text-[9px] font-bold text-slate-400 mt-1 uppercase">Case Detective</p>
@@ -1267,6 +1280,9 @@
                     </button>
                 </div>
             </div>
+
+            <!-- VIP Membership Card (Priority 20.4 & 56.2) -->
+            <div id="profile-vip-card"></div>
 
             <!-- Badges Section -->
             <div class="space-y-3">
@@ -1603,12 +1619,12 @@
                     </div>
                     <div>
                         <h4 class="text-xs font-black text-slate-800 dark:text-white">Ažuriranje & Čišćenje Keša Koda</h4>
-                        <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">Osvežava aplikaciju na najnoviju verziju koda (v31). Tvoj napredak i XP ostaju 100% sačuvani.</p>
+                        <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">Osvežava aplikaciju na najnoviju verziju koda (v32). Tvoj napredak i XP ostaju 100% sačuvani.</p>
                     </div>
                 </div>
                 <button onclick="app.purgeCodeCacheAndReload()"
                     class="w-full py-2.5 px-3 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-xl font-bold text-xs border border-blue-200 dark:border-blue-800 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                    <span>⚡</span> <span>Očisti Keš Koda & Učitaj Najnoviju Verziju (v31)</span>
+                    <span>⚡</span> <span>Očisti Keš Koda & Učitaj Najnoviju Verziju (v32)</span>
                 </button>
             </div>
 
@@ -2071,6 +2087,9 @@
             </div>
 
             <div class="p-4 space-y-4">
+                <!-- VIP Membership Upgrade Banner -->
+                <div id="shop-vip-upgrade-banner"></div>
+
                 <!-- User XP Balance & Active Boosts Card -->
                 <div class="bg-gradient-to-r from-amber-500/20 to-yellow-500/20 border border-amber-500/40 rounded-2xl p-3.5 flex items-center justify-between">
                     <div>
@@ -2578,6 +2597,15 @@
         </div>
     </div>
 
+    <!-- Priority 20.4 & 56.2: VIP Membership Upgrade & Paywall Modal -->
+    <div id="vip-paywall-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[298] items-center justify-center p-3 sm:p-4 fade-in">
+        <div class="max-w-md w-full bg-slate-900 border-2 border-amber-400/70 rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col relative">
+            <div class="modal-drag-handle shrink-0"></div>
+            <button type="button" onclick="VipEngine.closePaywall()" aria-label="Close VIP Upgrade Modal" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-black text-xs cursor-pointer">✕</button>
+            <div id="vip-paywall-content" class="p-4 sm:p-5 overflow-y-auto"></div>
+        </div>
+    </div>
+
     <!-- ========================================== -->
     <!-- PRIORITY 45: SERBOREELS VIDEO FEED MODAL   -->
     <!-- ========================================== -->
@@ -3010,44 +3038,45 @@
             </div>
         </div>
     </div>
-    <script src="seed-data.js?v=31" charset="UTF-8"></script>
-    <script src="basics-data.js?v=31" charset="UTF-8"></script>
-    <script src="db.js?v=31" charset="UTF-8"></script>
-    <script src="alphabet-data.js?v=31" charset="UTF-8"></script>
-    <script src="explore-hub.js?v=31" charset="UTF-8"></script>
-    <script src="karaoke.js?v=31" charset="UTF-8"></script>
-    <script src="question-engine.js?v=31" charset="UTF-8"></script>
-    <script src="skill-tree.js?v=31" charset="UTF-8"></script>
-    <script src="roleplay.js?v=31" charset="UTF-8"></script>
-    <script src="voice-tutor.js?v=31" charset="UTF-8"></script>
-    <script src="stories.js?v=31" charset="UTF-8"></script>
-    <script src="cloze.js?v=31" charset="UTF-8"></script>
-    <script src="slang.js?v=31" charset="UTF-8"></script>
-    <script src="pitch-accent.js?v=31" charset="UTF-8"></script>
-    <script src="rhythm.js?v=31" charset="UTF-8"></script>
-    <script src="ghost-arena.js?v=31" charset="UTF-8"></script>
-    <script src="arcade.js?v=31" charset="UTF-8"></script>
-    <script src="trophy-cabinet.js?v=31" charset="UTF-8"></script>
-    <script src="monty-winner.js?v=31" charset="UTF-8"></script>
-    <script src="visual-lens.js?v=31" charset="UTF-8"></script>
-    <script src="commute.js?v=31" charset="UTF-8"></script>
-    <script src="shop-engine.js?v=31" charset="UTF-8"></script>
-    <script src="hint-engine.js?v=31" charset="UTF-8"></script>
-    <script src="classroom.js?v=31" charset="UTF-8"></script>
-    <script src="placement-test.js?v=31" charset="UTF-8"></script>
-    <script src="league-system.js?v=31" charset="UTF-8"></script>
-    <script src="srs-engine.js?v=31" charset="UTF-8"></script>
-    <script src="touch-haptics.js?v=31" charset="UTF-8"></script>
-    <script src="grammar-tooltips.js?v=31" charset="UTF-8"></script>
-    <script src="grammar-sandbox.js?v=31" charset="UTF-8"></script>
-    <script src="immersion-clips.js?v=31" charset="UTF-8"></script>
-    <script src="streak-retention.js?v=31" charset="UTF-8"></script>
-    <script src="serbo-reels.js?v=31" charset="UTF-8"></script>
-    <script src="smart-story.js?v=31" charset="UTF-8"></script>
-    <script src="language-exchange.js?v=31" charset="UTF-8"></script>
-    <script src="community-forum.js?v=31" charset="UTF-8"></script>
-    <script src="bug-report.js?v=31" charset="UTF-8"></script>
-    <script src="app.js?v=31" charset="UTF-8"></script>
+    <script src="seed-data.js?v=32" charset="UTF-8"></script>
+    <script src="basics-data.js?v=32" charset="UTF-8"></script>
+    <script src="db.js?v=32" charset="UTF-8"></script>
+    <script src="alphabet-data.js?v=32" charset="UTF-8"></script>
+    <script src="explore-hub.js?v=32" charset="UTF-8"></script>
+    <script src="karaoke.js?v=32" charset="UTF-8"></script>
+    <script src="question-engine.js?v=32" charset="UTF-8"></script>
+    <script src="skill-tree.js?v=32" charset="UTF-8"></script>
+    <script src="roleplay.js?v=32" charset="UTF-8"></script>
+    <script src="voice-tutor.js?v=32" charset="UTF-8"></script>
+    <script src="stories.js?v=32" charset="UTF-8"></script>
+    <script src="cloze.js?v=32" charset="UTF-8"></script>
+    <script src="slang.js?v=32" charset="UTF-8"></script>
+    <script src="pitch-accent.js?v=32" charset="UTF-8"></script>
+    <script src="rhythm.js?v=32" charset="UTF-8"></script>
+    <script src="ghost-arena.js?v=32" charset="UTF-8"></script>
+    <script src="arcade.js?v=32" charset="UTF-8"></script>
+    <script src="trophy-cabinet.js?v=32" charset="UTF-8"></script>
+    <script src="monty-winner.js?v=32" charset="UTF-8"></script>
+    <script src="visual-lens.js?v=32" charset="UTF-8"></script>
+    <script src="commute.js?v=32" charset="UTF-8"></script>
+    <script src="vip-paywall.js?v=32" charset="UTF-8"></script>
+    <script src="shop-engine.js?v=32" charset="UTF-8"></script>
+    <script src="hint-engine.js?v=32" charset="UTF-8"></script>
+    <script src="classroom.js?v=32" charset="UTF-8"></script>
+    <script src="placement-test.js?v=32" charset="UTF-8"></script>
+    <script src="league-system.js?v=32" charset="UTF-8"></script>
+    <script src="srs-engine.js?v=32" charset="UTF-8"></script>
+    <script src="touch-haptics.js?v=32" charset="UTF-8"></script>
+    <script src="grammar-tooltips.js?v=32" charset="UTF-8"></script>
+    <script src="grammar-sandbox.js?v=32" charset="UTF-8"></script>
+    <script src="immersion-clips.js?v=32" charset="UTF-8"></script>
+    <script src="streak-retention.js?v=32" charset="UTF-8"></script>
+    <script src="serbo-reels.js?v=32" charset="UTF-8"></script>
+    <script src="smart-story.js?v=32" charset="UTF-8"></script>
+    <script src="language-exchange.js?v=32" charset="UTF-8"></script>
+    <script src="community-forum.js?v=32" charset="UTF-8"></script>
+    <script src="bug-report.js?v=32" charset="UTF-8"></script>
+    <script src="app.js?v=32" charset="UTF-8"></script>
 </body>
 
 </html>

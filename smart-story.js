@@ -247,6 +247,9 @@ const SmartStoryEngine = {
     startFromMistakes: async function() {
         if (typeof TouchHaptics !== 'undefined') TouchHaptics.vibrate('tap');
         if (window.app && window.app.stopSpeech) window.app.stopSpeech();
+        if (window.VipEngine && typeof window.VipEngine.checkAndConsumeDailyQuota === 'function' && !window.VipEngine.checkAndConsumeDailyQuota('smartStory', 'smart_story')) {
+            return;
+        }
 
         this.currentTargetWords = await this.getTargetWords(5);
         this.currentStepIndex = 0;

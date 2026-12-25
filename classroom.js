@@ -1318,6 +1318,7 @@
                 const weekStartUnlocked = isDayUnlocked(semIdx, weekIdx, 0);
                 const weekComplete = !!cs.completedDays[getDayKey(semIdx, weekIdx, 4)];
                 const canTestOut = !weekComplete && !needsOffice && (doneInWeek < 5);
+                const weekIsVipOnly = (semIdx > 0 || weekIdx >= 2) && !(window.VipEngine && window.VipEngine.hasVipAccess());
 
                 html += `
                 <div class="bg-white dark:bg-slate-800 border-2 ${needsOffice ? 'border-amber-300 dark:border-amber-700' : 'border-slate-200 dark:border-slate-700'} rounded-2xl mb-3 overflow-hidden shadow-sm">
@@ -1331,6 +1332,7 @@
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
+                            ${weekIsVipOnly ? `<span class="px-2 py-0.5 rounded-lg bg-amber-400/20 border border-amber-400/50 text-amber-700 dark:text-amber-300 font-black text-[10px] uppercase tracking-wide">👑 VIP</span>` : ''}
                             ${canTestOut && !weekStartUnlocked ? `<button type="button" onclick="event.stopPropagation(); ClassroomEngine.startWeekTestOut(${semIdx}, ${weekIdx})" class="px-2 py-0.5 rounded-lg bg-indigo-100 hover:bg-indigo-200 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-300 font-black text-[10px] uppercase tracking-wide cursor-pointer active:scale-95" title="${isSr ? 'Preskoči ovu nedelju ispitom (80%+)' : 'Test out of this week (80%+)'}">⚡ ${isSr ? 'Preskoči' : 'Test Out'}</button>` : ''}
                             ${reportCard ? `<span class="text-[11px] font-black px-2 py-0.5 rounded-lg border ${getGrade(reportCard.overall).bgBadge} ${getGrade(reportCard.overall).color}">${getGrade(reportCard.overall).grade}/${getGrade(reportCard.overall).letter}</span>` : ''}
                             <span id="week-chevron-${weekKey}" class="text-slate-400 text-xs transition-transform duration-200">▼</span>
@@ -1560,6 +1562,9 @@
         }
         if (cs.completedDays[dayKey] && !forceRetake) {
             showDaySummary(dayKey, semIdx, weekIdx, dayIdx);
+            return;
+        }
+        if (window.VipEngine && typeof window.VipEngine.canOpenClassroomPeriod === 'function' && !window.VipEngine.canOpenClassroomPeriod(semIdx, weekIdx)) {
             return;
         }
 
@@ -2141,6 +2146,9 @@
     };
 
     const startWeekTestOut = async (semIdx, weekIdx) => {
+        if (window.VipEngine && typeof window.VipEngine.canOpenClassroomPeriod === 'function' && !window.VipEngine.canOpenClassroomPeriod(semIdx, weekIdx)) {
+            return;
+        }
         const sem = SEMESTERS[semIdx];
         const week = sem && sem.weeks[weekIdx];
         if (!week) return;
@@ -2228,6 +2236,9 @@
 
     // ─── WEDNESDAY "VELIKI ODMOR" (60s RECESS SPEED BLITZ) ───────────
     const startRecessBlitz = (semIdx, weekIdx) => {
+        if (window.VipEngine && typeof window.VipEngine.canOpenClassroomPeriod === 'function' && !window.VipEngine.canOpenClassroomPeriod(semIdx, weekIdx)) {
+            return;
+        }
         const week = SEMESTERS[semIdx] && SEMESTERS[semIdx].weeks[weekIdx];
         if (!week) return;
 

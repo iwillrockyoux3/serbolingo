@@ -2468,6 +2468,9 @@ ArcadeEngine.startSorter = function() {
 // Mode Interceptor logic
 ArcadeEngine.currentMode = 'solo';
 ArcadeEngine.preLaunch = function(gameFnName) {
+    if (window.VipEngine && typeof window.VipEngine.canLaunchArcade === 'function' && !window.VipEngine.canLaunchArcade(gameFnName, 'prelaunch')) {
+        return;
+    }
     const overlay = document.getElementById('arcade-game-overlay');
     if (!overlay) return;
     
@@ -2523,6 +2526,9 @@ ArcadeEngine.preLaunch = function(gameFnName) {
 };
 
 ArcadeEngine._launchGame = function(gameFnName, mode) {
+    if (window.VipEngine && typeof window.VipEngine.canLaunchArcade === 'function' && !window.VipEngine.canLaunchArcade(gameFnName, mode)) {
+        return;
+    }
     ArcadeEngine.currentMode = mode;
     // Actually call the original game function
     if (typeof ArcadeEngine['__original_' + gameFnName] === 'function') {

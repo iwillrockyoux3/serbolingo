@@ -464,6 +464,9 @@ const app = {
         if (window.StreakEngine) {
             window.StreakEngine.init();
         }
+        if (window.VipEngine && typeof window.VipEngine.init === 'function') {
+            window.VipEngine.init();
+        }
 
         app.initPwa();
 
@@ -673,6 +676,9 @@ const app = {
         app.renderAchievements();
         app.updateImmersionUI();
         app.updatePwaInstallUi();
+        if (window.VipEngine && typeof window.VipEngine.renderProfileVipCard === 'function') {
+            window.VipEngine.renderProfileVipCard();
+        }
         if (window.LeagueEngine && window.LeagueEngine.updateProfileHeader) {
             window.LeagueEngine.updateProfileHeader();
         }
@@ -938,6 +944,9 @@ const app = {
             if (window.TrophyEngine && typeof window.TrophyEngine.updateArcadeBanner === 'function') {
                 window.TrophyEngine.updateArcadeBanner();
             }
+            if (window.VipEngine && typeof window.VipEngine.syncArcadeBadges === 'function') {
+                window.VipEngine.syncArcadeBadges();
+            }
         }
         if (vid === 'mistakes') {
             app.renderMistakes();
@@ -1121,6 +1130,9 @@ const app = {
             app.showToast(t('toast_guest_level'), 'error');
             return;
         }
+        if (window.VipEngine && typeof window.VipEngine.canStartHeartLesson === 'function' && !window.VipEngine.canStartHeartLesson()) {
+            return;
+        }
         try {
             state.cantSpeak = false;
             state.cantListen = false;
@@ -1184,6 +1196,9 @@ const app = {
         const guestAllowedTiers = [0]; // Tier 0 allowed for guest
         if (state.user && state.user.isGuest && !guestAllowedTiers.includes(tierIndex)) {
             app.showToast(t('toast_guest_level'), 'error');
+            return;
+        }
+        if (window.VipEngine && typeof window.VipEngine.canStartHeartLesson === 'function' && !window.VipEngine.canStartHeartLesson()) {
             return;
         }
 
@@ -1533,6 +1548,9 @@ const app = {
     startBasicsLesson: async (stage = 'words', requestedPage = null, mode = 'standard') => {
         try {
             app.closeBasicsHub();
+            if (window.VipEngine && typeof window.VipEngine.canStartHeartLesson === 'function' && !window.VipEngine.canStartHeartLesson()) {
+                return;
+            }
 
             if (!window.BASICS_CATALOG || !window.BASICS_CATALOG.length) {
                 app.showToast('Katalog osnova se učitava...', 'error');
@@ -3745,7 +3763,7 @@ const app = {
                 if (state.skills[skill] < 100) state.skills[skill] += 2;
             } else {
                 app.playSound('incorrect');
-                const isVipUnlimited = !!(window.StreakEngine && typeof window.StreakEngine.isVipActive === 'function' && window.StreakEngine.isVipActive());
+                const isVipUnlimited = !!((window.VipEngine && typeof window.VipEngine.hasVipAccess === 'function' && window.VipEngine.hasVipAccess()) || (window.StreakEngine && typeof window.StreakEngine.isVipActive === 'function' && window.StreakEngine.isVipActive()));
                 if (!isVipUnlimited) {
                     state.hearts--;
                 }
@@ -5583,6 +5601,9 @@ const app = {
         if (window.ClassroomEngine && typeof window.ClassroomEngine.renderHomeTrack === 'function') {
             window.ClassroomEngine.renderHomeTrack();
         }
+        if (window.VipEngine && typeof window.VipEngine.syncVipUI === 'function') {
+            window.VipEngine.syncVipUI();
+        }
     },
     // ─── HARDCORE IMMERSION ENGINE (Priority 34) ───
     toggleHardcoreImmersion: () => {
@@ -5942,7 +5963,7 @@ CRITICAL CONSTRAINTS:
             if (window.sessionStorage) {
                 try { sessionStorage.clear(); } catch(e){}
             }
-            localStorage.setItem('serbolingo_app_version', '31');
+            localStorage.setItem('serbolingo_app_version', '32');
             // Force bypass of Chrome mobile HTTP disk cache via timestamped redirect
             const freshUrl = window.location.origin + window.location.pathname + '?_hard=' + Date.now();
             window.location.replace(freshUrl);

@@ -175,6 +175,9 @@
         },
 
         openModal: function () {
+            if (window.VipEngine && typeof window.VipEngine.canOpenGhostArena === 'function' && !window.VipEngine.canOpenGhostArena()) {
+                return;
+            }
             const modal = document.getElementById('ghost-arena-modal');
             if (!modal) return;
             modal.classList.remove('hidden');

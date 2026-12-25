@@ -152,6 +152,7 @@
                 { id: 'streak-challenge-modal', closeFn: () => typeof StreakEngine !== 'undefined' && StreakEngine.closeChallengeModal ? StreakEngine.closeChallengeModal() : document.getElementById('streak-challenge-modal')?.classList.add('hidden') },
                 { id: 'streak-milestone-modal', closeFn: () => typeof StreakEngine !== 'undefined' && StreakEngine.closeMilestoneModal ? StreakEngine.closeMilestoneModal() : document.getElementById('streak-milestone-modal')?.classList.add('hidden') },
                 { id: 'vip-pass-modal', closeFn: () => typeof StreakEngine !== 'undefined' && StreakEngine.closeVipModal ? StreakEngine.closeVipModal() : document.getElementById('vip-pass-modal')?.classList.add('hidden') },
+                { id: 'vip-paywall-modal', closeFn: () => typeof VipEngine !== 'undefined' && VipEngine.closePaywall ? VipEngine.closePaywall() : document.getElementById('vip-paywall-modal')?.classList.add('hidden') },
 
                 // Utility & API Keys
                 { id: 'api-key-modal', closeFn: () => typeof app !== 'undefined' && app.closeApiKeyModal ? app.closeApiKeyModal() : document.getElementById('api-key-modal')?.classList.add('hidden') },

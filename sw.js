@@ -1,7 +1,7 @@
 // [SHIELD_DAEMON: VALIDATED]
-// SerboLingo Service Worker (v31) — Offline-First PWA Engine
+// SerboLingo Service Worker (v32) — Offline-First PWA Engine
 
-const CACHE_NAME = 'serbolingo-app-v31';
+const CACHE_NAME = 'serbolingo-app-v32';
 
 // Core static assets required for 100% offline app operation
 const PRECACHE_ASSETS = [
@@ -14,44 +14,45 @@ const PRECACHE_ASSETS = [
     './icon-512.png',
     './icon-192-maskable.png',
     './icon-512-maskable.png',
-    './seed-data.js?v=31',
-    './basics-data.js?v=31',
-    './db.js?v=31',
-    './alphabet-data.js?v=31',
-    './explore-hub.js?v=31',
-    './karaoke.js?v=31',
-    './question-engine.js?v=31',
-    './skill-tree.js?v=31',
-    './roleplay.js?v=31',
-    './voice-tutor.js?v=31',
-    './stories.js?v=31',
-    './cloze.js?v=31',
-    './slang.js?v=31',
-    './pitch-accent.js?v=31',
-    './rhythm.js?v=31',
-    './ghost-arena.js?v=31',
-    './arcade.js?v=31',
-    './trophy-cabinet.js?v=31',
-    './monty-winner.js?v=31',
-    './visual-lens.js?v=31',
-    './commute.js?v=31',
-    './shop-engine.js?v=31',
-    './hint-engine.js?v=31',
-    './classroom.js?v=31',
-    './placement-test.js?v=31',
-    './league-system.js?v=31',
-    './srs-engine.js?v=31',
-    './touch-haptics.js?v=31',
-    './grammar-tooltips.js?v=31',
-    './grammar-sandbox.js?v=31',
-    './immersion-clips.js?v=31',
-    './streak-retention.js?v=31',
-    './serbo-reels.js?v=31',
-    './smart-story.js?v=31',
-    './language-exchange.js?v=31',
-    './community-forum.js?v=31',
-    './bug-report.js?v=31',
-    './app.js?v=31'
+    './seed-data.js?v=32',
+    './basics-data.js?v=32',
+    './db.js?v=32',
+    './alphabet-data.js?v=32',
+    './explore-hub.js?v=32',
+    './karaoke.js?v=32',
+    './question-engine.js?v=32',
+    './skill-tree.js?v=32',
+    './roleplay.js?v=32',
+    './voice-tutor.js?v=32',
+    './stories.js?v=32',
+    './cloze.js?v=32',
+    './slang.js?v=32',
+    './pitch-accent.js?v=32',
+    './rhythm.js?v=32',
+    './ghost-arena.js?v=32',
+    './arcade.js?v=32',
+    './trophy-cabinet.js?v=32',
+    './monty-winner.js?v=32',
+    './visual-lens.js?v=32',
+    './commute.js?v=32',
+    './vip-paywall.js?v=32',
+    './shop-engine.js?v=32',
+    './hint-engine.js?v=32',
+    './classroom.js?v=32',
+    './placement-test.js?v=32',
+    './league-system.js?v=32',
+    './srs-engine.js?v=32',
+    './touch-haptics.js?v=32',
+    './grammar-tooltips.js?v=32',
+    './grammar-sandbox.js?v=32',
+    './immersion-clips.js?v=32',
+    './streak-retention.js?v=32',
+    './serbo-reels.js?v=32',
+    './smart-story.js?v=32',
+    './language-exchange.js?v=32',
+    './community-forum.js?v=32',
+    './bug-report.js?v=32',
+    './app.js?v=32'
 ];
 
 // 1. INSTALL EVENT — Pre-cache local app shell with instant skipWaiting
@@ -59,7 +60,7 @@ self.addEventListener('install', (event) => {
     self.skipWaiting();
     event.waitUntil(
         caches.open(CACHE_NAME).then((cache) => {
-            console.log('[SW] Pre-caching SerboLingo App Shell (v31)...');
+            console.log('[SW] Pre-caching SerboLingo App Shell (v32)...');
             // Atomic caching with resilient error catch per asset
             return Promise.allSettled(
                 PRECACHE_ASSETS.map((url) =>

@@ -751,6 +751,9 @@ Respond ONLY with valid raw JSON (no markdown fences) matching this exact schema
 
     // ─── CORE CONVERSATION LIFECYCLE ────────────────────────────────
     const open = (opts = {}) => {
+        if (!opts._internalSwitch && window.VipEngine && typeof window.VipEngine.checkAndConsumeDailyQuota === 'function') {
+            if (!window.VipEngine.checkAndConsumeDailyQuota('voiceTutor', 'voice_tutor')) return;
+        }
         const cfg = getLangConfig();
         const prefs = loadPrefs();
         if (window.app && window.app.unlockAudioContext) window.app.unlockAudioContext();
@@ -1028,13 +1031,13 @@ Respond ONLY with valid raw JSON (no markdown fences) matching this exact schema
         prefs.persona = id;
         savePrefs();
         if (_session) {
-            open({ scenario: _session.scenario.id, classTopic: _session.classTopic });
+            open({ scenario: _session.scenario.id, classTopic: _session.classTopic, _internalSwitch: true });
         }
     };
 
     const setScenario = (id) => {
         if (!SCENARIOS.find(s => s.id === id)) return;
-        open({ scenario: id });
+        open({ scenario: id, _internalSwitch: true });
     };
 
     const toggleAutoListen = () => {
@@ -1147,6 +1150,12 @@ Respond ONLY with valid raw JSON (no markdown fences) matching this exact schema
                     </div>`).join('')}
             </div>` : '';
 
+        const hasVip = !!(window.VipEngine && typeof window.VipEngine.hasVipAccess === 'function' && window.VipEngine.hasVipAccess());
+        const vtLeft = (window.VipEngine && typeof window.VipEngine.getRemainingQuota === 'function') ? window.VipEngine.getRemainingQuota('voiceTutor') : 2;
+        const vipStatusChip = hasVip
+            ? `<span class="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-400/25 text-amber-700 dark:text-amber-300 border border-amber-400/40">👑 VIP ∞</span>`
+            : `<button type="button" onclick="VoiceTutor.close(); if(window.VipEngine) VipEngine.openPaywall('voice_tutor');" class="px-2 py-0.5 rounded-full text-[9px] font-black bg-amber-100 dark:bg-amber-900/40 text-amber-800 dark:text-amber-200 cursor-pointer">🎙️ ${vtLeft}/2</button>`;
+
         container.innerHTML = `
             <!-- Scenario Selector & Mode Status -->
             <div class="flex items-center justify-between gap-2 mb-2">
@@ -1155,6 +1164,7 @@ Respond ONLY with valid raw JSON (no markdown fences) matching this exact schema
                         <button type="button" onclick="VoiceTutor.setPersona('${p.id}')" class="px-2 py-1 rounded-xl text-[11px] font-black border transition-all cursor-pointer ${prefs.persona === p.id ? 'bg-blue-50 dark:bg-blue-950/60 border-blue-400 text-blue-700 dark:text-blue-200' : 'bg-white dark:bg-slate-800 border-slate-200 dark:border-slate-700 text-slate-500 dark:text-slate-400'}">${p.emoji} ${esc(p.name.split(' ')[1])}</button>`).join('')}
                 </div>
                 <div class="flex items-center gap-1.5 shrink-0">
+                    ${vipStatusChip}
                     <span class="px-2 py-0.5 rounded-full text-[9px] font-black ${aiOnline ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900/50 dark:text-emerald-300' : 'bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300'}">${aiOnline ? '🤖 Live AI' : '📚 Guided Offline'}</span>
                     ${!hasKey ? `<button type="button" onclick="VoiceTutor.close(); if(window.app&&window.app.openApiKeyModal) window.app.openApiKeyModal();" class="px-2 py-0.5 rounded-full bg-indigo-100 dark:bg-indigo-900/50 text-indigo-700 dark:text-indigo-200 text-[9px] font-black cursor-pointer">🔑 AI</button>` : ''}
                 </div>
