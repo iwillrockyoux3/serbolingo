@@ -5,7 +5,7 @@
 > For the full 56-priority roadmap, see [`reminders.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/reminders.md).  
 > For the categorized file index, see [`manifest.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/manifest.md).
 
-**Last Updated**: December 26, 2026 (v32 — VIP Upgrade Screen, Pricing UI & Freemium Feature Gates)
+**Last Updated**: December 26, 2026 (v33 — Yearly & Monthly VIP Plans Only; Lifetime Removed)
 
 ---
 
@@ -73,7 +73,7 @@
 - [x] "Učionica 2.1" Primary Foundation, Latin-Only Teaching & 0–1,000 Numbers (Priority 54.3 — v29): Switched Učionica teaching to 100% Latinica (removed board `Lat/Ћир` toggle & Cyrillic alphabet path); Week 1 teaches ALL 30 Latin letters across D1 (`A–K`), D2 (`L–Z`), and D3 (8 special letters) plus D4 *Prvo Čitanje* (10 first-reading words) before Field Trip; Week 2 delivers complete `0–1,000` numbers (`nula`–`deset`, `11–90`, `100–1000` + live interactive Number Builder widget `0–1,000` & `D4` Politeness/Time); Week 5 D2 shows all 7 days + 12 months (19-card compact 2-col board); added `GRAMMAR_MINI_TABLES` & dynamic Practice/Quiz question scaling (`classroom.js`, `seed-data.js`, `index.html`, `sw.js`, `app.js`)
 - [x] Spoken Voice-to-Voice AI Language Tutor & Live Teacher Chalkboard (Priority 55 — v30): Built real-time hands-free Walkie-Talkie speaking tutor with animated Live Teacher Chalkboard (`Tabla`) writing phrases, translations, clickable word chips & grammar tips as the teacher speaks; wired directly inside Učionica Homeroom (with current lesson context) and Arcade `AI Razgovor` (`voice-tutor.js`, `classroom.js`, `app.js`, `touch-haptics.js`, `index.html`, `sw.js`)
 - [x] 3-Day Streak → 30-Minute VIP "God Mode" Pass, Učionica Polish, Bug Fixes & Android Web Sync (Priority 56.1 — v31): Added persistent 30-minute VIP pass unlocked at 3/7/14/30/50/100-day streaks with live gold header countdown (`#header-vip-banner`), unlimited hearts (`∞`), celebration & expiration summary modals (`#vip-pass-modal`), session XP/word tracking, and Streak Hub status/teaser card; polished Učionica with typed `0–1000` Number Builder input, W2 D3 compound-number Practice/Pop Quiz MCQs, and 1-tap Thursday Field Trip → Live Voice Tutor launch; fixed broken `?action=streak` shortcut (`openStreakHub` → `openStreakModal`) and notification icon path (`icons/icon-192.png` → `./icon-192.png`); synced all top-level `www/` web assets into `android/app/src/main/assets/public/` (`streak-retention.js`, `classroom.js`, `app.js`, `touch-haptics.js`, `index.html`, `sw.js`)
-- [x] VIP Upgrade Paywall, Pricing Tiers & Freemium Feature Gates (Priority 56.2 & 20.4 UI — v32): Built `vip-paywall.js` (`VipEngine`) unifying paid VIP plans ($35.99/yr + 7-day trial, $5.99/mo, $79.99 lifetime) with the 3-day Streak 30-min VIP pass; added `#vip-paywall-modal`, `#profile-vip-card`, `#shop-vip-upgrade-banner`, 10 VIP Arcade tiles + `#ghost-arena-vip-badge`, daily free quotas (`2/day` Voice Tutor, `1/day` Smart Story), Classroom W1–2 free vs W3–16 VIP gating (preserving completed summaries), Ghost Arena & 0-heart blockers, pause/resume churn recovery state, Play Billing bridge (`SerboLingoBilling`), honest pre-launch notice, swipe-dismiss hook (26 modals), PWA/SW bump to `v32`, and full `www/` + Android web asset parity (`vip-paywall.js`, `streak-retention.js`, `shop-engine.js`, `app.js`, `voice-tutor.js`, `classroom.js`, `arcade.js`, `ghost-arena.js`, `smart-story.js`, `touch-haptics.js`, `index.html`, `sw.js`)
+- [x] VIP Upgrade Paywall, Pricing Tiers & Freemium Feature Gates (Priority 56.2 & 20.4 UI — v32/v33): Built `vip-paywall.js` (`VipEngine`) unifying recurring VIP plans ($35.99/yr + 7-day trial & $5.99/mo; Lifetime removed in v33 per owner request) with the 3-day Streak 30-min VIP pass; added `#vip-paywall-modal`, `#profile-vip-card`, `#shop-vip-upgrade-banner`, 10 VIP Arcade tiles + `#ghost-arena-vip-badge`, daily free quotas (`2/day` Voice Tutor, `1/day` Smart Story), Classroom W1–2 free vs W3–16 VIP gating (preserving completed summaries), Ghost Arena & 0-heart blockers, pause/resume churn recovery state, Play Billing bridge (`SerboLingoBilling`), honest pre-launch notice, swipe-dismiss hook (26 modals), PWA/SW bump to `v33`, and full `www/` + Android web asset parity (`vip-paywall.js`, `streak-retention.js`, `shop-engine.js`, `app.js`, `voice-tutor.js`, `classroom.js`, `arcade.js`, `ghost-arena.js`, `smart-story.js`, `touch-haptics.js`, `index.html`, `sw.js`)
 
 ### Gamification & Stats
 - [x] XP / Streak / Hearts / Crowns system
@@ -184,7 +184,7 @@
 | P54.3 | "Učionica 2.1" Primary Foundation (100% Latinica, 30/30 Letters A–Ž, Prvo Čitanje Bridge, Complete 0–1,000 Numbers + Live Builder & Grammar Mini-Tables) | 🔧 Upgrade | `classroom.js`, `seed-data.js`, `index.html`, `sw.js`, `app.js` | ✅ DONE |
 | P55.1 | Spoken Voice-to-Voice AI Language Tutor (Native Walkie-Talkie Loop + Live Teacher Chalkboard) | 🆕 New | `app.js`, `voice-tutor.js`, `classroom.js`, `touch-haptics.js`, `index.html`, `sw.js` | ✅ DONE |
 | P56.1 | 3-Day Streak ➔ 30-Minute VIP "God Mode" All-Access Pass (v31) | 🆕 New | `app.js`, `index.html`, `touch-haptics.js`, `streak-retention.js`, `sw.js` | ✅ DONE |
-| P56.2 | VIP Upgrade Paywall UI, Pricing Tiers & Freemium Feature Gates (v32 — client UI/quotas done; live Play Billing/RevenueCat hooks await P20.2/P20.3) | 🆕 New | `vip-paywall.js`, `index.html`, `app.js`, `streak-retention.js`, `shop-engine.js`, `voice-tutor.js`, `classroom.js`, `arcade.js`, `ghost-arena.js`, `smart-story.js`, `touch-haptics.js`, `sw.js` | ✅ DONE |
+| P56.2 | VIP Upgrade Paywall UI, Yearly/Monthly Pricing & Freemium Feature Gates (v33 — client UI/quotas done; Lifetime removed; live Play Billing/RevenueCat hooks await P20.2/P20.3) | 🆕 New | `vip-paywall.js`, `index.html`, `app.js`, `streak-retention.js`, `shop-engine.js`, `voice-tutor.js`, `classroom.js`, `arcade.js`, `ghost-arena.js`, `smart-story.js`, `touch-haptics.js`, `sw.js` | ✅ DONE |
 
 ---
 
@@ -197,7 +197,7 @@
 | Learning Modules | 7/7 | 0 |
 | Entertainment & Media | 5/5 | 0 |
 | AI & Audio | 4/4 | 0 |
-| Mobile Hardening & Release Milestones (v14–v32) | 25/25 | 0 |
+| Mobile Hardening & Release Milestones (v14–v33) | 25/25 | 0 |
 | Gamification & Stats | 7/7 | 0 |
 | High Priority Roadmap (P1, P2, P5, P13, P14) | 10/10 | 0 |
 | Medium Priority Roadmap (P3, P4, P6, P7, P17, P30, P31) | 9/9 | 0 |
@@ -206,10 +206,10 @@
 | **TOTAL (All Checklists & Unique Roadmap Rows)** | **117/130** | **13** |
 
 > [!NOTE]
-> **v32 VIP Paywall & Store Readiness Audit (2026-12-26):**
+> **v33 VIP Pricing Refinement & Store Readiness Audit (2026-12-26):**
 > - Exact unique `P*` table rows: `74` (`61` `✅ DONE`, `1` `⬜ TODO` = **`P20.2`** Google Play Store submission, `12` `⬜ FUTURE` incl. server-side Billing/RevenueCat receipt SDK & email win-backs). Static checklist items: `56/56`.
-> - Built `P56.2`: VIP Upgrade Paywall (`vip-paywall.js`), pricing tier switcher (`$35.99/yr + 7d trial`, `$5.99/mo`, `$79.99 lifetime`), daily free quotas (`2/day` Voice Tutor, `1/day` Smart Story), Classroom W1–2 free vs W3–16 VIP gate, 10 Arcade VIP pro tiles + Ghost Arena gate, 0-heart blocker, pause/resume churn recovery state, and 3-day Streak 30-min VIP pass full unlock synergy.
-> - Three-way web asset parity verified byte-for-byte (`52/52` files, `0` missing, `0` stale): root ↔ `www/` ↔ `android/app/src/main/assets/public/` (`v32`, 39 script tags). No Gradle/AAB build was run (Build Gating preserved until `"RUN FINAL BUILD"` + Android SDK setup).
+> - Refined `P56.2` (`vip-paywall.js` v33): Removed the Lifetime purchase option per owner instruction — paywall offers Yearly (`$35.99/yr` + 7-day trial) and Monthly (`$5.99/mo`) recurring plans only, alongside all v32 daily free quotas (`2/day` Voice Tutor, `1/day` Smart Story), Classroom W1–2 free vs W3–16 VIP gate, 10 Arcade VIP pro tiles + Ghost Arena gate, 0-heart blocker, pause/resume churn recovery state, and 3-day Streak 30-min VIP pass synergy.
+> - Three-way web asset parity verified byte-for-byte (`52/52` files, `0` missing, `0` stale): root ↔ `www/` ↔ `android/app/src/main/assets/public/` (`v33`, 39 script tags). No Gradle/AAB build was run (Build Gating preserved until `"RUN FINAL BUILD"` + Android SDK setup).
 > - Next pre-launch priority: **`P20.2` / Option 2** — Privacy Policy & Google Play Store listing text + real-device QA sweep, then RevenueCat/Google Play Billing + Google Sign-In (`Java 17+` & Android SDK required for final AAB build).
 
 ---

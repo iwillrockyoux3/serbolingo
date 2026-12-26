@@ -1,6 +1,6 @@
 // [SHIELD_DAEMON: VALIDATED]
 // Priority 20.4 & 56.2: SerboLingo VIP Membership, Pricing Paywall & Freemium Entitlement Engine
-// Unifies Paid VIP plans (Monthly $5.99, Yearly $35.99 + 7-day trial, Lifetime $79.99)
+// Unifies Paid VIP plans (Yearly $35.99 + 7-day trial, Monthly $5.99)
 // with the 3-Day Streak 30-Minute VIP "God Mode" All-Access Pass (StreakEngine).
 // Includes daily free allowance quotas, churn-recovery pause preview, and Google Play Billing/RevenueCat seam.
 
@@ -58,21 +58,6 @@
             ctaSr: 'Izaberi Mesečni Plan',
             ctaEn: 'Choose Monthly VIP',
             trialDays: 0
-        },
-        {
-            id: 'lifetime',
-            nameSr: 'Doživotni VIP',
-            nameEn: 'Lifetime VIP',
-            priceUsd: '$79.99',
-            periodSr: 'jednokratno (~8.400 RSD)',
-            periodEn: 'one-time payment',
-            subSr: 'Plati jednom • Sve buduće verzije i jezici uključeni',
-            subEn: 'Pay once • Own forever with zero renewals',
-            badgeSr: '💎 ZAUVEK TVOJ',
-            badgeEn: '💎 PAY ONCE, OWN FOREVER',
-            ctaSr: 'Otključaj Zauvek',
-            ctaEn: 'Unlock Lifetime VIP',
-            trialDays: 0
         }
     ];
 
@@ -119,7 +104,7 @@
                 }
             } catch (e) {}
             return {
-                tier: 'free', // 'free' | 'monthly' | 'yearly' | 'lifetime'
+                tier: 'free', // 'free' | 'monthly' | 'yearly'
                 status: 'none', // 'none' | 'trial' | 'active' | 'paused'
                 startedAt: null,
                 expiresAt: null,
@@ -162,9 +147,7 @@
         isPaidVip: function () {
             const m = this.getMembership();
             if (!m || (m.status !== 'active' && m.status !== 'trial')) return false;
-            if (m.tier === 'lifetime' || !m.expiresAt) return true;
-            if (Date.now() < m.expiresAt) return true;
-            return false;
+            return !!(m.expiresAt && Date.now() < m.expiresAt);
         },
 
         isStreakVipActive: function () {
@@ -255,13 +238,14 @@
         // Programmatic Entitlement Grant / Pause (Ready for RevenueCat / Play Billing Bridge)
         grantSubscription: function (tier = 'yearly', status = 'active', durationDays = null, provider = 'play_billing') {
             const now = Date.now();
-            const defaultDays = tier === 'monthly' ? 30 : (tier === 'yearly' ? 365 : null);
-            const days = durationDays !== null ? durationDays : defaultDays;
+            const safeTier = tier === 'monthly' ? 'monthly' : 'yearly';
+            const defaultDays = safeTier === 'monthly' ? 30 : 365;
+            const days = Math.max(1, Number(durationDays !== null ? durationDays : defaultDays) || defaultDays);
             const data = {
-                tier,
+                tier: safeTier,
                 status,
                 startedAt: now,
-                expiresAt: (tier === 'lifetime' || days === null) ? null : now + (days * 24 * 60 * 60 * 1000),
+                expiresAt: now + (days * 24 * 60 * 60 * 1000),
                 pausedUntil: null,
                 provider
             };
@@ -278,7 +262,7 @@
 
         pauseSubscription: function (months = 1) {
             const m = this.getMembership();
-            if (!this.isPaidVip() || m.tier === 'lifetime') return false;
+            if (!this.isPaidVip()) return false;
             const safeMonths = Math.max(1, Math.min(3, Number(months) || 1));
             m.status = 'paused';
             m.pausedUntil = Date.now() + (safeMonths * 30 * 24 * 60 * 60 * 1000);
@@ -306,7 +290,7 @@
             if (!m || m.status !== 'paused') return false;
             m.status = 'active';
             m.pausedUntil = null;
-            if (m.tier !== 'lifetime' && (!m.expiresAt || Date.now() >= m.expiresAt)) {
+            if (!m.expiresAt || Date.now() >= m.expiresAt) {
                 const days = m.tier === 'monthly' ? 30 : 365;
                 m.expiresAt = Date.now() + (days * 24 * 60 * 60 * 1000);
             }
@@ -419,7 +403,7 @@
 
             if (source === 'paid') {
                 const m = this.getMembership();
-                const planLabel = m.tier === 'lifetime' ? (isSr ? 'Doživotni VIP' : 'Lifetime VIP') : (m.tier === 'monthly' ? (isSr ? 'Mesečni VIP' : 'Monthly VIP') : (isSr ? 'Godišnji VIP' : 'Yearly VIP'));
+                const planLabel = m.tier === 'monthly' ? (isSr ? 'Mesečni VIP' : 'Monthly VIP') : (isSr ? 'Godišnji VIP' : 'Yearly VIP');
                 slot.innerHTML = `
                     <div class="bg-gradient-to-r from-amber-500/15 via-yellow-500/15 to-amber-500/15 border-2 border-amber-400 rounded-2xl p-4 shadow-sm flex items-center justify-between gap-3">
                         <div class="flex items-center gap-3 min-w-0">
@@ -641,11 +625,10 @@
                         <div class="flex items-center justify-between gap-2">
                             <span class="text-xs font-black text-emerald-300">✅ ${isSr ? 'VIP Članstvo Aktivno' : 'VIP Membership Active'} (${esc(membership.tier.toUpperCase())})</span>
                         </div>
-                        ${membership.tier !== 'lifetime' ? `
                         <div class="flex items-center justify-between gap-2 pt-1 border-t border-emerald-400/20">
                             <span class="text-[10px] font-bold text-slate-300">${isSr ? 'Putuješ ili praviš pauzu?' : 'Need a break without losing progress?'}</span>
                             <button type="button" onclick="VipEngine.pauseSubscription(1)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 font-black text-[10px] cursor-pointer">${isSr ? '⏸️ Pauziraj 1 Mes' : '⏸️ Pause 1 Mo'}</button>
-                        </div>` : ''}
+                        </div>
                     </div>`;
             } else if (membership && membership.status === 'paused') {
                 activeBannerHtml = `
