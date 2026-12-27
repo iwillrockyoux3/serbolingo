@@ -1253,10 +1253,42 @@
         },
 
         // --- 12. PROFILE LOCKER & TITLES SHOP MODAL ---
-        openLockerModal: function () {
+        switchLockerTab: function (tabName = 'avatars') {
+            const views = {
+                avatars: document.getElementById('locker-avatars-view'),
+                titles: document.getElementById('locker-titles-view'),
+                health: document.getElementById('locker-health-skins-view')
+            };
+            const tabs = {
+                avatars: document.getElementById('locker-tab-avatars'),
+                titles: document.getElementById('locker-tab-titles'),
+                health: document.getElementById('locker-tab-health')
+            };
+
+            Object.keys(views).forEach(k => {
+                if (views[k]) views[k].classList.toggle('hidden', k !== tabName);
+            });
+            Object.keys(tabs).forEach(k => {
+                if (!tabs[k]) return;
+                if (k === tabName) {
+                    tabs[k].classList.add('text-amber-400', 'border-b-2', 'border-amber-400');
+                    tabs[k].classList.remove('text-slate-400');
+                } else {
+                    tabs[k].classList.remove('text-amber-400', 'border-b-2', 'border-amber-400');
+                    tabs[k].classList.add('text-slate-400');
+                }
+            });
+
+            if (tabName === 'health' && window.HealthEngine && typeof window.HealthEngine.renderLockerSkinsTab === 'function') {
+                window.HealthEngine.renderLockerSkinsTab();
+            }
+        },
+
+        openLockerModal: function (initialTab = 'avatars') {
             const modal = document.getElementById('locker-modal');
             if (!modal) return;
             this.renderLockerModal();
+            this.switchLockerTab(initialTab);
             modal.classList.remove('hidden');
             document.body.classList.add('overflow-hidden');
             if (window.TouchHaptics) TouchHaptics.vibrate('tap');
@@ -1342,6 +1374,11 @@
                         ${btnHtml}
                     </div>`;
                 }).join('');
+            }
+
+            // 3. Render Health Bar Skins Tab
+            if (window.HealthEngine && typeof window.HealthEngine.renderLockerSkinsTab === 'function') {
+                window.HealthEngine.renderLockerSkinsTab();
             }
         },
 

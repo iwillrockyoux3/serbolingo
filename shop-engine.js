@@ -43,10 +43,10 @@
             },
             {
                 id: 'heart_refill',
-                name: 'Punjenje Srca',
-                nameEn: 'Heart Refill',
-                desc: 'Odmah napuni svih 5 srca',
-                descEn: 'Instantly refill all 5 hearts',
+                name: 'Punjenje Zdravlja (100% HP)',
+                nameEn: 'Full Health Refill (100% HP)',
+                desc: 'Odmah napuni Health Bar na 100% (5/5 srca)',
+                descEn: 'Instantly refill your Health Bar to 100% (5/5 hearts)',
                 icon: '💖',
                 cost: 100,
                 currency: 'xp',
@@ -155,7 +155,12 @@
                     data.doubleXpUntil = Date.now() + (60 * 60 * 1000); // 1 hour
                     break;
                 case 'heart_refill':
-                    appState.hearts = 5;
+                    if (window.HealthEngine && typeof window.HealthEngine.setHp === 'function') {
+                        window.HealthEngine.setHp(100, { skipSave: true });
+                    } else {
+                        appState.hp = 100;
+                        appState.hearts = 5;
+                    }
                     break;
                 case 'mystery_chest':
                     return this._openMysteryChest(appState, data);
@@ -163,7 +168,8 @@
 
             data.purchaseHistory.push({ itemId, date: Date.now() });
             this.saveShopData(data);
-            if (window.app && window.app.saveState) window.app.saveState();
+            if (window.app && window.app.saveStats) window.app.saveStats();
+            if (window.app && window.app.updateStatsUI) window.app.updateStatsUI();
             if (window.app && window.app.updateProfileUI) window.app.updateProfileUI();
 
             return { success: true, msg: `${item.icon} ${item.name} je kupljen!` };

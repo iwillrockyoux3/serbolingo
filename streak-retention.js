@@ -358,13 +358,18 @@
                 }
             }
 
-            if (heartsEl) {
+            if (window.HealthEngine && typeof window.HealthEngine.renderHeaderUI === 'function') {
+                window.HealthEngine.renderHeaderUI();
+                if (typeof window.HealthEngine.renderProfileBar === 'function') {
+                    window.HealthEngine.renderProfileBar();
+                }
+            } else if (heartsEl) {
                 if (anyVipActive) {
                     heartsEl.textContent = '∞';
                     heartsEl.classList.add('text-amber-500', 'font-black');
                 } else {
                     heartsEl.classList.remove('text-amber-500');
-                    if (appState) heartsEl.textContent = String(appState.hearts ?? 5);
+                    if (appState) heartsEl.textContent = (typeof appState.hp === 'number' ? `${appState.hp}%` : `${(appState.hearts ?? 5) * 20}%`);
                 }
             }
         },

@@ -1,5 +1,6 @@
 const state = {
-    user: null, xp: 0, dailyXP: 0, dailyGoal: 50, streak: 0, maxStreak: 0, hearts: 5, totalLessons: 0,
+    user: null, xp: 0, dailyXP: 0, dailyGoal: 50, streak: 0, maxStreak: 0, hearts: 5, hp: 100,
+    unlockedHpSkins: ['rpg_emerald'], equippedHpSkin: 'rpg_emerald', totalLessons: 0,
     correctAnswers: 0, totalAnswers: 0, chartPeriod: 'week', currentLevelKey: null, currentLessonIndex: 0,
     goalCelebrated: false,
     history: {}, // Format: "YYYY-MM-DD": { xp: 0, lessons: 0 }
@@ -396,6 +397,9 @@ const app = {
             if (state.lessonMode && state.lessonMode.startsWith('classroom_')) {
                 state.lessonMode = 'standard';
             }
+            if (window.HealthEngine && typeof window.HealthEngine.ensureStateMigration === 'function') {
+                window.HealthEngine.ensureStateMigration(state);
+            }
         } else {
             // Apply defaults if no stats exist
             if (!state.settings) state.settings = { darkMode: true, volume: { sfx: 1.0, tts: 1.0 }, appLanguage: 'sr_lat', learningDirection: 'sr_to_en' };
@@ -405,6 +409,10 @@ const app = {
             state.badges = [];
             state.inventory = { xpBoosts: 0 };
             state.gems = 50;
+            state.hp = 100;
+            state.hearts = 5;
+            state.unlockedHpSkins = ['rpg_emerald'];
+            state.equippedHpSkin = 'rpg_emerald';
             state.unlockedAvatars = [];
             state.unlockedTitles = [];
             state.equippedTitle = null;
@@ -441,7 +449,8 @@ const app = {
             state.dailyXP = 0;
             state.goalCelebrated = false;
             state.questChestClaimed = false;
-            state.hearts = 5; // Refill hearts daily
+            state.hp = 100; // Refill HP & hearts daily
+            state.hearts = 5;
             state.quests = (window.ShopEngine && window.ShopEngine.generateDailyQuests)
                 ? window.ShopEngine.generateDailyQuests()
                 : generateDailyQuests(); // Reset quests daily
@@ -639,6 +648,9 @@ const app = {
         document.getElementById('profile-name').innerText = displayName;
         document.getElementById('profile-avatar').innerText = state.user.avatar || '👤';
         document.getElementById('profile-joined').innerText = `Član od: ${state.user.joinedDate}`;
+        if (window.HealthEngine && typeof window.HealthEngine.renderProfileBar === 'function') {
+            window.HealthEngine.renderProfileBar();
+        }
 
         // Migrate legacy key if present
         if (state.settings.googleTtsApiKey && !state.settings.ttsApiKey) {
@@ -862,6 +874,9 @@ const app = {
         document.getElementById('app-container').classList.remove('hidden');
         document.getElementById('main-nav').classList.remove('hidden');
 
+        if (window.HealthEngine && typeof window.HealthEngine.init === 'function') {
+            window.HealthEngine.init();
+        }
         app.applyLanguage();
         app.updateProfileUI();
         app.updateStatsUI();
@@ -897,6 +912,9 @@ const app = {
             if (navBar) navBar.classList.remove('hidden');
             if (appContainer) appContainer.style.paddingBottom = '';
             app.updatePwaInstallUi();
+        }
+        if (vid !== 'lesson' && window.HealthEngine && typeof window.HealthEngine.stopHeartbeat === 'function') {
+            window.HealthEngine.stopHeartbeat();
         }
 
         if (vid === 'explore') {
@@ -2107,6 +2125,10 @@ const app = {
         document.getElementById('check-btn').classList.replace('text-white', 'text-slate-400');
 
         state.userSelection = null;
+
+        if (window.HealthEngine && typeof window.HealthEngine.onQuestionShown === 'function') {
+            window.HealthEngine.onQuestionShown(l, state.lessonMode);
+        }
 
         if (state.cantSpeak && (l.type === 'speaking' || l.type === 'spelling_voice')) {
             const isSrToEn = state.settings.learningDirection === 'sr_to_en';
@@ -3764,8 +3786,11 @@ const app = {
             } else {
                 app.playSound('incorrect');
                 const isVipUnlimited = !!((window.VipEngine && typeof window.VipEngine.hasVipAccess === 'function' && window.VipEngine.hasVipAccess()) || (window.StreakEngine && typeof window.StreakEngine.isVipActive === 'function' && window.StreakEngine.isVipActive()));
-                if (!isVipUnlimited) {
+                if (window.HealthEngine && typeof window.HealthEngine.applyWrongAnswerDamage === 'function') {
+                    window.HealthEngine.applyWrongAnswerDamage(l, state.lessonMode);
+                } else if (!isVipUnlimited) {
                     state.hearts--;
+                    state.hp = Math.max(0, Math.min(100, (state.hearts || 0) * 20));
                 }
                 state.lastLessonMistakes = (state.lastLessonMistakes || 0) + 1;
                 
@@ -3894,6 +3919,10 @@ const app = {
         }
     },
     nextQuestion: () => {
+        if (window.HealthEngine && typeof window.HealthEngine.getHp === 'function' && window.HealthEngine.getHp() <= 0 && !window.HealthEngine.isDamageImmune()) {
+            window.HealthEngine.openGameOver();
+            return;
+        }
         if (typeof GrammarEngine !== 'undefined' && GrammarEngine.hideTooltip) {
             GrammarEngine.hideTooltip();
         }
@@ -3906,6 +3935,9 @@ const app = {
         }
     },
     finishLesson: () => {
+        if (window.HealthEngine && typeof window.HealthEngine.stopHeartbeat === 'function') {
+            window.HealthEngine.stopHeartbeat();
+        }
         if (typeof GrammarEngine !== 'undefined' && GrammarEngine.hideTooltip) {
             GrammarEngine.hideTooltip();
         }
@@ -4328,7 +4360,12 @@ const app = {
     },
     updateStatsUI: () => {
         document.getElementById('xp-display').innerText = state.xp;
-        document.getElementById('hearts-display').innerText = state.hearts;
+        if (window.HealthEngine && typeof window.HealthEngine.syncAllUI === 'function') {
+            window.HealthEngine.syncAllUI();
+        } else {
+            const hd = document.getElementById('hearts-display');
+            if (hd) hd.innerText = (typeof state.hp === 'number' ? `${state.hp}%` : `${(state.hearts ?? 5) * 20}%`);
+        }
         document.getElementById('streak-display').innerText = state.streak;
         if (window.HintEngine && typeof window.HintEngine.updateBalanceUI === 'function') {
             window.HintEngine.updateBalanceUI();
@@ -5527,6 +5564,9 @@ const app = {
             GrammarEngine.hideTooltip();
         }
         if (confirm(t('lesson_quit'))) {
+            if (window.HealthEngine && typeof window.HealthEngine.stopHeartbeat === 'function') {
+                window.HealthEngine.stopHeartbeat();
+            }
             state.tierWorkout = null;
             state.basicsWorkout = null;
             state._classroomBadge = null;

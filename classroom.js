@@ -1567,6 +1567,9 @@
         if (window.VipEngine && typeof window.VipEngine.canOpenClassroomPeriod === 'function' && !window.VipEngine.canOpenClassroomPeriod(semIdx, weekIdx)) {
             return;
         }
+        if (window.VipEngine && typeof window.VipEngine.canStartHeartLesson === 'function' && !window.VipEngine.canStartHeartLesson()) {
+            return;
+        }
 
         const sem = SEMESTERS[semIdx];
         const week = sem.weeks[weekIdx];
@@ -2149,6 +2152,9 @@
         if (window.VipEngine && typeof window.VipEngine.canOpenClassroomPeriod === 'function' && !window.VipEngine.canOpenClassroomPeriod(semIdx, weekIdx)) {
             return;
         }
+        if (window.VipEngine && typeof window.VipEngine.canStartHeartLesson === 'function' && !window.VipEngine.canStartHeartLesson()) {
+            return;
+        }
         const sem = SEMESTERS[semIdx];
         const week = sem && sem.weeks[weekIdx];
         if (!week) return;
@@ -2237,6 +2243,9 @@
     // ─── WEDNESDAY "VELIKI ODMOR" (60s RECESS SPEED BLITZ) ───────────
     const startRecessBlitz = (semIdx, weekIdx) => {
         if (window.VipEngine && typeof window.VipEngine.canOpenClassroomPeriod === 'function' && !window.VipEngine.canOpenClassroomPeriod(semIdx, weekIdx)) {
+            return;
+        }
+        if (window.VipEngine && typeof window.VipEngine.canStartHeartLesson === 'function' && !window.VipEngine.canStartHeartLesson()) {
             return;
         }
         const week = SEMESTERS[semIdx] && SEMESTERS[semIdx].weeks[weekIdx];

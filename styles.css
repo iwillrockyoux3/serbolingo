@@ -708,6 +708,82 @@ html {
     filter: drop-shadow(0 0 10px rgba(236, 72, 153, 0.6));
 }
 
+/* --- Priority 57: RPG Health Bar, Red Hit Flash & Low-HP Heartbeat Vignette --- */
+@keyframes hp-hit-flash-kf {
+    0% {
+        opacity: 0.92;
+        box-shadow: inset 0 0 90px 24px rgba(239, 68, 68, 0.85);
+    }
+    45% {
+        opacity: 0.65;
+        box-shadow: inset 0 0 60px 14px rgba(220, 38, 38, 0.55);
+    }
+    100% {
+        opacity: 0;
+        box-shadow: inset 0 0 20px 0 rgba(220, 38, 38, 0);
+    }
+}
+
+@keyframes hp-shake-kf {
+    0%, 100% { transform: translateX(0); }
+    20% { transform: translateX(-6px); }
+    40% { transform: translateX(6px); }
+    60% { transform: translateX(-4px); }
+    80% { transform: translateX(4px); }
+}
+
+#hp-hit-flash {
+    opacity: 0;
+    pointer-events: none;
+}
+
+#hp-hit-flash.hp-hit-active {
+    animation: hp-hit-flash-kf 0.48s ease-out forwards;
+}
+
+#hp-hit-flash.hp-hit-heavy {
+    background: radial-gradient(circle at center, rgba(239, 68, 68, 0.06) 40%, rgba(220, 38, 38, 0.45) 100%);
+}
+
+.hp-shake-anim {
+    animation: hp-shake-kf 0.36s ease-in-out;
+}
+
+#hp-vignette-overlay {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease, box-shadow 0.25s ease;
+}
+
+#hp-vignette-overlay.hp-vignette-active {
+    opacity: 1;
+    box-shadow: inset 0 0 64px 12px rgba(220, 38, 38, var(--hp-danger-alpha, 0.35));
+}
+
+#hp-vignette-overlay.hp-vignette-critical {
+    box-shadow: inset 0 0 92px 24px rgba(220, 38, 38, var(--hp-danger-alpha, 0.72));
+}
+
+#hp-vignette-overlay.hp-vignette-active.hp-beat-surge {
+    box-shadow: inset 0 0 112px 34px rgba(239, 68, 68, 0.88);
+}
+
+.hp-skin-tricolor {
+    background: linear-gradient(90deg, #dc2626 0%, #2563eb 52%, #f8fafc 100%);
+}
+
+.hp-skin-cyber {
+    background: linear-gradient(90deg, #06b6d4 0%, #8b5cf6 50%, #ec4899 100%);
+}
+
+.hp-skin-fire {
+    background: linear-gradient(90deg, #ea580c 0%, #f59e0b 55%, #fef08a 100%);
+}
+
+.hp-skin-rpg {
+    background: linear-gradient(90deg, #10b981 0%, #34d399 60%, #2dd4bf 100%);
+}
+
 
 
 

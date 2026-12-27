@@ -193,7 +193,10 @@
             if (this.hasVipAccess()) return true;
             const st = window.appState || window.state;
             if (!st) return true;
-            if ((st.hearts || 0) <= 0) {
+            const currentHp = (window.HealthEngine && typeof window.HealthEngine.getHp === 'function')
+                ? window.HealthEngine.getHp()
+                : (typeof st.hp === 'number' ? st.hp : (st.hearts || 0) * 20);
+            if (currentHp <= 0) {
                 this.openPaywall('hearts');
                 return false;
             }
@@ -253,6 +256,10 @@
             this.syncVipUI();
             if (window.StreakEngine && typeof window.StreakEngine.updateVipHeaderUI === 'function') {
                 window.StreakEngine.updateVipHeaderUI();
+            }
+            if (window.HealthEngine) {
+                window.HealthEngine.stopHeartbeat();
+                window.HealthEngine.syncAllUI();
             }
             if (window.app && typeof window.app.updateStatsUI === 'function') {
                 window.app.updateStatsUI();
@@ -358,7 +365,7 @@
                             <span class="text-xl shrink-0">👑</span>
                             <div class="min-w-0">
                                 <div class="text-xs font-black text-amber-300 truncate">${isSr ? 'SerboLingo VIP Aktivan' : 'SerboLingo VIP Active'}</div>
-                                <div class="text-[10px] font-bold text-slate-300 truncate">${isSr ? '∞ Srca & sve funkcije otključane' : '∞ Hearts & all features unlocked'}</div>
+                                <div class="text-[10px] font-bold text-slate-300 truncate">${isSr ? '∞ Energija & sve funkcije otključane' : '∞ Health & all features unlocked'}</div>
                             </div>
                         </div>
                         <button type="button" onclick="ShopEngine.closeShop(); VipEngine.openPaywall('shop');" class="px-2.5 py-1.5 rounded-xl bg-amber-400 text-slate-950 font-black text-[10px] uppercase shrink-0 cursor-pointer">${isSr ? 'Plan' : 'Manage'}</button>
@@ -383,7 +390,7 @@
                             <span class="text-2xl shrink-0">👑</span>
                             <div class="min-w-0">
                                 <div class="text-xs font-black uppercase tracking-wide truncate">${isSr ? 'Postani SerboLingo VIP' : 'Upgrade to SerboLingo VIP'}</div>
-                                <div class="text-[10px] font-bold text-slate-900/80 truncate">${isSr ? '∞ Srca, Voice AI Profesor & svih 80 časova' : '∞ Hearts, Voice AI Tutor & all 80 classes'}</div>
+                                <div class="text-[10px] font-bold text-slate-900/80 truncate">${isSr ? '∞ Energija, Voice AI Profesor & svih 80 časova' : '∞ Health, Voice AI Tutor & all 80 classes'}</div>
                             </div>
                         </div>
                         <span class="px-2.5 py-1 rounded-xl bg-slate-950 text-amber-300 text-[10px] font-black uppercase shrink-0">${isSr ? 'Planovi →' : 'Plans →'}</span>
@@ -410,7 +417,7 @@
                             <div class="w-11 h-11 rounded-2xl bg-amber-400 text-slate-950 flex items-center justify-center text-2xl shrink-0 shadow-sm">👑</div>
                             <div class="min-w-0">
                                 <div class="text-sm font-black text-slate-800 dark:text-amber-300 truncate">${planLabel} Aktivan</div>
-                                <p class="text-[11px] font-bold text-slate-500 dark:text-slate-300 truncate">${isSr ? 'Sve funkcije i ∞ srca su otključani' : 'All VIP features & ∞ hearts unlocked'}</p>
+                                <p class="text-[11px] font-bold text-slate-500 dark:text-slate-300 truncate">${isSr ? 'Sve funkcije i ∞ energija su otključani' : 'All VIP features & ∞ health unlocked'}</p>
                             </div>
                         </div>
                         <button type="button" onclick="VipEngine.openPaywall('profile')" class="px-3 py-2 rounded-xl bg-slate-900 dark:bg-amber-400 text-amber-300 dark:text-slate-950 font-black text-xs shrink-0 cursor-pointer active:scale-95 transition-transform">${isSr ? 'Upravljaj' : 'Manage'}</button>
@@ -512,7 +519,7 @@
                             </button>
                             ${_currentReason === 'hearts' ? `
                                 <button type="button" onclick="VipEngine.closePaywall(); if(window.ShopEngine) ShopEngine.openShop();" class="px-2.5 py-1.5 rounded-xl bg-emerald-500 text-white font-black text-[10px] uppercase cursor-pointer">
-                                    ❤️ ${isSr ? 'Dopuni Srca u Prodavnici' : 'Refill Hearts in Shop'}
+                                    🔋 ${isSr ? 'Dopuni Zdravlje u Prodavnici' : 'Refill Health in Shop'}
                                 </button>` : ''}
                         </div>
                     </div>`;
@@ -557,10 +564,10 @@
             const reasonCopy = {
                 hearts: {
                     icon: '💔',
-                    srTitle: 'Nestalo ti je srca (0 ❤️)!',
-                    srSub: 'Sa VIP članstvom dobijaš neograničena srca (∞) bez čekanja — ili vežbaj svoje greške besplatno!',
-                    enTitle: 'Out of Hearts (0 ❤️)!',
-                    enSub: 'VIP gives you Unlimited Hearts (∞) with zero penalties — or practice your Mistake Vault free anytime!'
+                    srTitle: 'Nestalo ti je energije (0% HP)!',
+                    srSub: 'Nove lekcije su pauzirane do sutra — uz VIP dobijaš ∞ energiju, ili dopuni 100% za 100 XP, ili vežbaj Greške besplatno!',
+                    enTitle: 'Out of Health (0% HP)!',
+                    enSub: 'New lessons are paused until tomorrow — VIP unlocks ∞ Health, or refill 100% for 100 XP, or practice Mistakes free!'
                 },
                 voice_tutor: {
                     icon: '🎙️',
@@ -662,7 +669,7 @@
 
             const perksHtml = `
                 <div class="grid grid-cols-1 gap-1.5 bg-slate-800/75 border border-slate-700/80 rounded-2xl p-3 text-left text-xs font-bold text-slate-200">
-                    <div class="flex items-center gap-2"><span>❤️</span><span>${isSr ? 'Neograničena srca (∞) — uči bez zastoja' : 'Unlimited hearts (∞) — zero mistake timeouts'}</span></div>
+                    <div class="flex items-center gap-2"><span>❤️</span><span>${isSr ? 'Beskonačna energija (∞ HP) — bez štete na greškama' : 'Unlimited Health (∞ HP) — zero mistake damage'}</span></div>
                     <div class="flex items-center gap-2"><span>🎙️</span><span>${isSr ? 'Neograničen Voice AI Profesor + Tabla uživo' : 'Unlimited Spoken Voice AI Tutor & Live Chalkboard'}</span></div>
                     <div class="flex items-center gap-2"><span>🏫</span><span>${isSr ? 'Svih 80 časova Učionice (A1 → C2) & Preskoci' : 'All 80 Classroom Periods (A1 → C2) & Week Test-Outs'}</span></div>
                     <div class="flex items-center gap-2"><span>🕹️</span><span>${isSr ? 'Svih 40 Arkada, Arena Duhova & AI Priče' : 'All 40 Arcade Pro Games, Ghost Arena & AI Stories'}</span></div>
@@ -691,7 +698,7 @@
 
             const extraActions = [];
             if (_currentReason === 'hearts' && window.ShopEngine) {
-                extraActions.push(`<button type="button" onclick="VipEngine.closePaywall(); ShopEngine.openShop();" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-black text-[11px] cursor-pointer">🛒 ${isSr ? 'Dopuni Srca (100 XP)' : 'Refill Hearts (100 XP)'}</button>`);
+                extraActions.push(`<button type="button" onclick="VipEngine.closePaywall(); ShopEngine.openShop();" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-emerald-300 font-black text-[11px] cursor-pointer">🛒 ${isSr ? 'Dopuni 100% HP (100 XP)' : 'Refill 100% HP (100 XP)'}</button>`);
                 extraActions.push(`<button type="button" onclick="VipEngine.closePaywall(); if(window.app&&app.navigate) app.navigate('mistakes');" class="px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-blue-300 font-black text-[11px] cursor-pointer">🧠 ${isSr ? 'Vežbaj Greške (Besplatno)' : 'Practice Mistakes (Free)'}</button>`);
             }
 
