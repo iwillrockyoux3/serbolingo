@@ -2115,6 +2115,8 @@ const app = {
         // Reset UI state for new question
         const footer = document.getElementById('lesson-footer');
         if (footer) footer.classList.remove('hidden');
+        const actionRow = document.getElementById('lesson-action-row');
+        if (actionRow) actionRow.classList.remove('hidden');
         document.getElementById('check-btn').classList.remove('hidden');
         document.getElementById('next-btn').classList.add('hidden');
         document.getElementById('feedback-area').classList.add('hidden');
@@ -2890,7 +2892,7 @@ const app = {
         }
     },
     selectOption: (btn, v) => {
-        document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500'));
+        document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected', 'option-correct', 'option-wrong', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500'));
         btn.classList.add('selected', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500');
         state.userSelection = v;
         app.enableCheckBtn();
@@ -3556,6 +3558,20 @@ const app = {
                     isC = userSaid.includes(expectedWord);
                 } else {
                     isC = state.userSelection === l.targetLetter.upper;
+                    document.querySelectorAll('.option-btn').forEach(btn => {
+                        const wasSelected = btn.classList.contains('selected');
+                        btn.disabled = true;
+                        btn.classList.remove('selected', 'bg-white', 'dark:bg-slate-800', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200');
+                        btn.classList.add('opacity-50', 'cursor-not-allowed');
+                        const btnOpt = btn.getAttribute('data-option');
+                        if (btnOpt === l.targetLetter.upper) {
+                            btn.classList.remove('opacity-50');
+                            btn.classList.add('option-correct', 'bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300');
+                        } else if (wasSelected && !isC) {
+                            btn.classList.remove('opacity-50');
+                            btn.classList.add('option-wrong', 'bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300');
+                        }
+                    });
                 }
             } else if (l.type === 'whiteboard') {
                 if (state.userSelection === null || state.userSelection === undefined) {
@@ -3581,6 +3597,7 @@ const app = {
                 const inputElement = document.getElementById('fill-blank-input');
                 if (inputElement) {
                     inputElement.disabled = true;
+                    inputElement.classList.remove('bg-slate-50', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700');
                     if (isC) {
                         inputElement.classList.add('bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900/60', 'dark:text-green-300');
                     } else {
@@ -3599,10 +3616,11 @@ const app = {
                 // Lock buttons
                 document.querySelectorAll('#word-order-answer button').forEach(btn => {
                     btn.disabled = true;
+                    btn.classList.remove('bg-white', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200');
                     if (isC) {
-                        btn.classList.add('bg-green-100', 'border-green-500', 'text-green-700');
+                        btn.classList.add('bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300');
                     } else {
-                        btn.classList.add('bg-red-100', 'border-red-500', 'text-red-700');
+                        btn.classList.add('bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300');
                     }
                 });
             } else if (l.type === 'hangman') {
@@ -3672,16 +3690,18 @@ const app = {
                 isC = evalResult.isCorrect;
                 // Lock and highlight all option buttons
                 document.querySelectorAll('.option-btn').forEach(btn => {
+                    const wasSelected = btn.classList.contains('selected');
                     btn.disabled = true;
+                    btn.classList.remove('selected', 'bg-white', 'dark:bg-slate-800', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200');
                     btn.classList.add('opacity-50', 'cursor-not-allowed');
                     // Highlight accepted answer(s) green
                     const btnText = btn.getAttribute('data-option') || btn.innerText.replace(/^💬\s*/, '').trim();
                     if (app.evaluateAcceptedAnswer(btnText, acceptedList, false).isCorrect) {
                         btn.classList.remove('opacity-50');
-                        btn.classList.add('bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300');
-                    } else if (btn.classList.contains('selected') && !isC) {
+                        btn.classList.add('option-correct', 'bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300');
+                    } else if (wasSelected && !isC) {
                         btn.classList.remove('opacity-50');
-                        btn.classList.add('bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300');
+                        btn.classList.add('option-wrong', 'bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300');
                     }
                 });
             } else {
@@ -3691,15 +3711,17 @@ const app = {
                 isC = evalResult.isCorrect;
                 // Lock answers for multiple choice
                 document.querySelectorAll('.option-btn').forEach(btn => {
+                    const wasSelected = btn.classList.contains('selected');
                     btn.disabled = true;
+                    btn.classList.remove('selected', 'bg-white', 'dark:bg-slate-800', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200');
                     btn.classList.add('opacity-50', 'cursor-not-allowed');
                     const btnText = btn.getAttribute('data-option') || btn.innerText.replace(/^💬\s*/, '').trim();
                     if (app.evaluateAcceptedAnswer(btnText, acceptedList, true).isCorrect) {
                         btn.classList.remove('opacity-50');
-                        btn.classList.add('bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300');
-                    } else if (btn.classList.contains('selected') && !isC) {
+                        btn.classList.add('option-correct', 'bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300');
+                    } else if (wasSelected && !isC) {
                         btn.classList.remove('opacity-50');
-                        btn.classList.add('bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300');
+                        btn.classList.add('option-wrong', 'bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300');
                     }
                 });
             }
@@ -3817,7 +3839,7 @@ const app = {
             const fb = document.getElementById('feedback-area');
             fb.classList.remove('hidden', 'bg-green-100', 'bg-red-100', 'dark:bg-green-900/40', 'dark:bg-red-900/40');
 
-            fb.classList.add(isC ? 'bg-green-100' : 'bg-red-100');
+            fb.classList.add(isC ? 'bg-green-100' : 'bg-red-100', isC ? 'dark:bg-green-900/40' : 'dark:bg-red-900/40');
             // Add dark mode support to feedback logic handled via classes above directly
 
             let displayCorrect = l.correct;
@@ -3906,6 +3928,8 @@ const app = {
             if (window.HintEngine && typeof window.HintEngine.onQuestionAnswered === 'function') {
                 window.HintEngine.onQuestionAnswered();
             }
+            const actionRow = document.getElementById('lesson-action-row');
+            if (actionRow) actionRow.classList.add('hidden');
             document.getElementById('check-btn').classList.add('hidden');
             document.getElementById('next-btn').classList.remove('hidden');
 

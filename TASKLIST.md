@@ -185,7 +185,7 @@
 | P55.1 | Spoken Voice-to-Voice AI Language Tutor (Native Walkie-Talkie Loop + Live Teacher Chalkboard) | 🆕 New | `app.js`, `voice-tutor.js`, `classroom.js`, `touch-haptics.js`, `index.html`, `sw.js` | ✅ DONE |
 | P56.1 | 3-Day Streak ➔ 30-Minute VIP "God Mode" All-Access Pass (v31) | 🆕 New | `app.js`, `index.html`, `touch-haptics.js`, `streak-retention.js`, `sw.js` | ✅ DONE |
 | P56.2 | VIP Upgrade Paywall UI, Yearly/Monthly Pricing & Freemium Feature Gates (v33 — client UI/quotas done; Lifetime removed; live Play Billing/RevenueCat hooks await P20.2/P20.3) | 🆕 New | `vip-paywall.js`, `index.html`, `app.js`, `streak-retention.js`, `shop-engine.js`, `voice-tutor.js`, `classroom.js`, `arcade.js`, `ghost-arena.js`, `smart-story.js`, `touch-haptics.js`, `sw.js` | ✅ DONE |
-| P57.1 | RPG Health Bar (0%–100%), Variable Question Damage, Red Hit Flash, Heartbeat Vignette, Game Over & Diamond Skins (v34) | 🆕 New | `health-engine.js`, `styles.css`, `index.html`, `app.js`, `vip-paywall.js`, `streak-retention.js`, `shop-engine.js`, `league-system.js`, `touch-haptics.js`, `classroom.js`, `sw.js` | ✅ DONE |
+| P57.1 | RPG Health Bar (0%–100%), Variable Question Damage, Red Hit Flash, Escalating Heartbeat Vignette, Full-Red Wrong Cards, Game Over & Diamond Skins (v35) | 🆕 New | `health-engine.js`, `styles.css`, `index.html`, `app.js`, `vip-paywall.js`, `streak-retention.js`, `shop-engine.js`, `league-system.js`, `touch-haptics.js`, `classroom.js`, `sw.js` | ✅ DONE |
 
 ---
 
@@ -198,7 +198,7 @@
 | Learning Modules | 7/7 | 0 |
 | Entertainment & Media | 5/5 | 0 |
 | AI & Audio | 4/4 | 0 |
-| Mobile Hardening & Release Milestones (v14–v34) | 25/25 | 0 |
+| Mobile Hardening & Release Milestones (v14–v35) | 25/25 | 0 |
 | Gamification & Stats | 7/7 | 0 |
 | High Priority Roadmap (P1, P2, P5, P13, P14) | 10/10 | 0 |
 | Medium Priority Roadmap (P3, P4, P6, P7, P17, P30, P31) | 9/9 | 0 |
@@ -207,10 +207,11 @@
 | **TOTAL (All Checklists & Unique Roadmap Rows)** | **118/131** | **13** |
 
 > [!NOTE]
-> **v34 RPG Health Bar, Variable Damage & Heartbeat Vignette Engine (2026-12-27):**
+> **v35 RPG Health Polish: Full-Red Wrong Cards & Escalating Heartbeat Loudness (2026-12-27):**
 > - Exact unique `P*` table rows: `75` (`62` `✅ DONE`, `1` `⬜ TODO` = **`P20.2`** Google Play Store submission, `12` `⬜ FUTURE` incl. server-side Billing/RevenueCat receipt SDK & email win-backs). Static checklist items: `56/56`.
-> - Added [`health-engine.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/health-engine.js) (`P57.1`): replaced static 5-heart counter with `0%–100%` HP bar (clickable header badge -> `#hp-hub-modal`, Profile health bar below avatar/name, legacy save migration & daily `100%` reset), variable question damage (`-10%` light to `-30%` hard speaking/boss; `0%` in VIP, Mistake Vault & exams) displayed symmetrically beside `Proveri`, red hit flash & shake on mistakes, progressive low-HP red screen vignette (`<=35%` danger, `<=15%` critical) + gentle rhythmic heartbeat sound & vibration strictly coupled to existing Profile SFX Sound slider and Haptics toggle, `0%` Game Over KO modal (`25 💎` Clutch Revive to `50%`, `100 XP` Full Refill, VIP `∞`, or free Mistake Vault), and 7 Diamond-unlockable health skins (including Classic Hearts `♥♥♥♥♥` toggle) in the 3-tab Wardrobe Locker.
-> - Three-way web asset parity verified byte-for-byte (`53/53` top-level `www/` files matched in `android/app/src/main/assets/public/`, `0` missing, `0` stale, `0` BOM; `v34`, 40 script tags). No Gradle/AAB build was run (Build Gating preserved until `"RUN FINAL BUILD"` + Android SDK setup).
+> - Fixed `.option-btn` wrong-answer card highlighting across Picture Choice, Listening, Dialogue, MCQ, Alphabet Picture/Listen (`app.js` + `.option-wrong`/`.option-correct` rules in `styles.css`), dark feedback card contrast (`dark:bg-red-900/40`), and post-check `#lesson-action-row` hiding so the entire wrong card fills solid red matching the full green correct card.
+> - Upgraded `HealthEngine.playHeartbeatPulse()` in [`health-engine.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/health-engine.js) to use dual-layer triangle+sine oscillators that escalate smoothly in gain and tempo as HP drops from `35%` toward `1%` (`0.317` -> `0.488` -> `0.660` peak multiplier) while staying completely silent when Profile Sound (`sfx`) is muted.
+> - Three-way web asset parity verified byte-for-byte (`53/53` top-level `www/` files matched in `android/app/src/main/assets/public/`, `0` missing, `0` stale, `0` BOM; `v35`, 40 script tags). No Gradle/AAB build was run (Build Gating preserved until `"RUN FINAL BUILD"` + Android SDK setup).
 > - Next pre-launch priority: **`P20.2` / Option 2** — Privacy Policy & Google Play Store listing text + real-device QA sweep, then RevenueCat/Google Play Billing + Google Sign-In (`Java 17+` & Android SDK required for final AAB build).
 
 ---

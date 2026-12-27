@@ -604,23 +604,24 @@
                 overlay.classList.toggle('hp-vignette-critical', isCritical);
             }
 
-            this.startHeartbeatLoop(isCritical);
+            this.startHeartbeatLoop(hp);
         },
 
-        startHeartbeatLoop: function (isCritical = false) {
-            const desiredMs = isCritical ? 1050 : 1500;
+        startHeartbeatLoop: function (hpValue = null) {
+            const hp = (typeof hpValue === 'number') ? hpValue : this.getHp();
+            const desiredMs = hp <= 10 ? 780 : (hp <= 20 ? 980 : 1280);
             if (_heartbeatTimer && _heartbeatTimer._intervalMs === desiredMs) {
                 return;
             }
             this.clearHeartbeatTimer();
 
             const tick = () => {
-                const hp = this.getHp();
-                if (!this.isLessonViewActive() || this.isDamageImmune() || hp <= 0 || hp > LOW_HP_THRESHOLD) {
+                const liveHp = this.getHp();
+                if (!this.isLessonViewActive() || this.isDamageImmune() || liveHp <= 0 || liveHp > LOW_HP_THRESHOLD) {
                     this.stopHeartbeat();
                     return;
                 }
-                this.playHeartbeatPulse(hp <= CRITICAL_HP_THRESHOLD);
+                this.playHeartbeatPulse(liveHp);
             };
 
             const id = setInterval(tick, desiredMs);
@@ -649,7 +650,15 @@
             }
         },
 
-        playHeartbeatPulse: function (isCritical = false) {
+        playHeartbeatPulse: function (hpOverride = null) {
+            let liveHp = (typeof hpOverride === 'number')
+                ? hpOverride
+                : (hpOverride === true ? 10 : this.getHp());
+            liveHp = Math.max(1, Math.min(LOW_HP_THRESHOLD, Math.round(liveHp)));
+            const isCritical = liveHp <= CRITICAL_HP_THRESHOLD;
+            // Smooth 0.0 -> 1.0 intensity scale as HP drops from 35% toward 1%
+            const urgency = Math.max(0, Math.min(1, (LOW_HP_THRESHOLD - liveHp) / Math.max(1, LOW_HP_THRESHOLD - 1)));
+
             // 1. Visual edge lub-dub pulse
             if (typeof document !== 'undefined') {
                 const overlay = document.getElementById('hp-vignette-overlay');
@@ -663,7 +672,7 @@
                 }
             }
 
-            // 2. Heartbeat SFX coupled strictly to existing Profile Sound (sfx) slider
+            // 2. Heartbeat SFX coupled strictly to existing Profile Sound (sfx) slider, getting progressively louder as HP falls
             const st = getState();
             const sfxVol = (st && st.settings && st.settings.volume && typeof st.settings.volume.sfx === 'number')
                 ? st.settings.volume.sfx
@@ -681,28 +690,50 @@
                             ctx.resume().catch(() => {});
                         }
                         const now = ctx.currentTime;
-                        const peakGain = Math.min(0.45, Math.max(0.03, sfxVol * (isCritical ? 0.34 : 0.22)));
+                        // Scales loudly from 0.44 at 35% HP up to 0.98 near 1% HP, multiplied by user Sound slider
+                        const basePeak = 0.44 + (urgency * 0.54);
+                        const peakGain = Math.min(0.98, Math.max(0.05, sfxVol * basePeak));
 
-                        const scheduleThump = (offsetSec, freqStart, freqEnd, gainMult) => {
-                            const osc = ctx.createOscillator();
-                            const gain = ctx.createGain();
-                            osc.type = 'sine';
-                            osc.frequency.setValueAtTime(freqStart, now + offsetSec);
-                            osc.frequency.exponentialRampToValueAtTime(freqEnd, now + offsetSec + 0.11);
+                        const scheduleThump = (offsetSec, bodyFreqStart, bodyFreqEnd, punchFreqStart, gainMult) => {
+                            const thumpGain = Math.min(0.98, peakGain * gainMult);
 
-                            gain.gain.setValueAtTime(0.001, now + offsetSec);
-                            gain.gain.linearRampToValueAtTime(peakGain * gainMult, now + offsetSec + 0.02);
-                            gain.gain.exponentialRampToValueAtTime(0.001, now + offsetSec + 0.14);
+                            // Warm chest body (triangle adds low-mid overtones so mobile speakers hit audibly)
+                            const bodyOsc = ctx.createOscillator();
+                            const bodyGain = ctx.createGain();
+                            bodyOsc.type = 'triangle';
+                            bodyOsc.frequency.setValueAtTime(bodyFreqStart, now + offsetSec);
+                            bodyOsc.frequency.exponentialRampToValueAtTime(bodyFreqEnd, now + offsetSec + 0.13);
 
-                            osc.connect(gain);
-                            gain.connect(ctx.destination);
-                            osc.start(now + offsetSec);
-                            osc.stop(now + offsetSec + 0.15);
+                            bodyGain.gain.setValueAtTime(0.001, now + offsetSec);
+                            bodyGain.gain.linearRampToValueAtTime(thumpGain * 0.72, now + offsetSec + 0.018);
+                            bodyGain.gain.exponentialRampToValueAtTime(0.001, now + offsetSec + 0.16);
+
+                            bodyOsc.connect(bodyGain);
+                            bodyGain.connect(ctx.destination);
+                            bodyOsc.start(now + offsetSec);
+                            bodyOsc.stop(now + offsetSec + 0.17);
+
+                            // Crisp valve punch layer for unmistakable lub-dub clarity
+                            const punchOsc = ctx.createOscillator();
+                            const punchGain = ctx.createGain();
+                            punchOsc.type = 'sine';
+                            punchOsc.frequency.setValueAtTime(punchFreqStart, now + offsetSec);
+                            punchOsc.frequency.exponentialRampToValueAtTime(bodyFreqEnd + 18, now + offsetSec + 0.06);
+
+                            punchGain.gain.setValueAtTime(0.001, now + offsetSec);
+                            punchGain.gain.linearRampToValueAtTime(thumpGain * 0.46, now + offsetSec + 0.008);
+                            punchGain.gain.exponentialRampToValueAtTime(0.001, now + offsetSec + 0.07);
+
+                            punchOsc.connect(punchGain);
+                            punchGain.connect(ctx.destination);
+                            punchOsc.start(now + offsetSec);
+                            punchOsc.stop(now + offsetSec + 0.08);
                         };
 
-                        // Realistic "lub-dub" double beat
-                        scheduleThump(0, isCritical ? 68 : 60, 36, 1.0);
-                        scheduleThump(0.18, isCritical ? 58 : 52, 32, 0.72);
+                        // Realistic progressive "lub-dub" double beat
+                        const dubDelay = 0.175 - (urgency * 0.03);
+                        scheduleThump(0, 86 + (urgency * 18), 44, 150 + (urgency * 28), 1.0);
+                        scheduleThump(dubDelay, 76 + (urgency * 14), 38, 130 + (urgency * 22), 0.78);
                     }
                 } catch (e) { /* AudioContext not unlocked yet */ }
             }
@@ -717,7 +748,8 @@
                     typeof navigator !== 'undefined' &&
                     typeof navigator.vibrate === 'function'
                 ) {
-                    navigator.vibrate(isCritical ? [32, 85, 24] : [22, 95, 16]);
+                    const pulseMs = Math.round(22 + (urgency * 20));
+                    navigator.vibrate([pulseMs, isCritical ? 78 : 95, Math.round(pulseMs * 0.75)]);
                 }
             } catch (e) { /* non-fatal */ }
         },

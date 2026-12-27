@@ -784,6 +784,35 @@ html {
     background: linear-gradient(90deg, #10b981 0%, #34d399 60%, #2dd4bf 100%);
 }
 
+.option-btn.option-correct {
+    background-color: #dcfce7 !important;
+    border-color: #22c55e !important;
+    color: #15803d !important;
+}
+
+.dark .option-btn.option-correct {
+    background-color: #14532d !important;
+    border-color: #22c55e !important;
+    color: #86efac !important;
+}
+
+.option-btn.option-wrong {
+    background-color: #fee2e2 !important;
+    border-color: #ef4444 !important;
+    color: #b91c1c !important;
+}
+
+.dark .option-btn.option-wrong {
+    background-color: #7f1d1d !important;
+    border-color: #ef4444 !important;
+    color: #fecaca !important;
+}
+
+.option-btn.option-correct span,
+.option-btn.option-wrong span {
+    color: inherit !important;
+}
+
 
 
 
