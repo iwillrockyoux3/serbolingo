@@ -157,6 +157,9 @@
                 case 'heart_refill':
                     if (window.HealthEngine && typeof window.HealthEngine.setHp === 'function') {
                         window.HealthEngine.setHp(100, { skipSave: true });
+                        if (typeof window.HealthEngine.triggerWinFlash === 'function') {
+                            window.HealthEngine.triggerWinFlash('heal');
+                        }
                     } else {
                         appState.hp = 100;
                         appState.hearts = 5;

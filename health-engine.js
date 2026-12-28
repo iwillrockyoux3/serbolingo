@@ -106,6 +106,8 @@
 
     let _heartbeatTimer = null;
     let _hitFlashTimer = null;
+    let _winFlashTimer = null;
+    let _comboPillTimer = null;
     let _gameOverTimer = null;
     let _beatSurgeTimer = null;
     let _lastDamageDealt = 15;
@@ -548,6 +550,7 @@
 
         triggerHitFlash: function (dmg = 15, isLethal = false) {
             if (typeof document === 'undefined') return;
+            this.clearWinFlash();
             const flashEl = document.getElementById('hp-hit-flash');
             if (flashEl) {
                 flashEl.classList.remove('hp-hit-active', 'hp-hit-heavy');
@@ -567,6 +570,65 @@
                 void lessonView.offsetWidth;
                 lessonView.classList.add('hp-shake-anim');
                 setTimeout(() => lessonView.classList.remove('hp-shake-anim'), 400);
+            }
+        },
+
+        triggerWinFlash: function (comboOrMode = 1) {
+            if (typeof document === 'undefined') return;
+            const winEl = document.getElementById('hp-win-flash');
+            const comboNum = (typeof comboOrMode === 'number') ? comboOrMode : 0;
+            const isHeal = comboOrMode === 'heal';
+            const isBoosted = isHeal || comboNum >= 3;
+
+            if (winEl) {
+                winEl.classList.remove('hp-win-active', 'hp-win-combo');
+                void winEl.offsetWidth;
+                winEl.classList.add(isBoosted ? 'hp-win-combo' : 'hp-win-active');
+                if (_winFlashTimer) clearTimeout(_winFlashTimer);
+                _winFlashTimer = setTimeout(() => {
+                    winEl.classList.remove('hp-win-active', 'hp-win-combo');
+                    _winFlashTimer = null;
+                }, isBoosted ? 600 : 420);
+            }
+
+            const pillEl = document.getElementById('hp-combo-pill');
+            if (pillEl && (isHeal || comboNum >= 3)) {
+                const sr = isSrUI();
+                const label = isHeal
+                    ? (sr ? '💚 Zdravlje Dopunjeno!' : '💚 Health Restored!')
+                    : (comboNum >= 5
+                        ? `⚡ ${comboNum}x ${sr ? 'SERIJA!' : 'STREAK!'}`
+                        : `🔥 ${comboNum}x ${sr ? 'Combo!' : 'Combo!'}`);
+                pillEl.textContent = label;
+                pillEl.classList.remove('hidden', 'hp-combo-pop');
+                void pillEl.offsetWidth;
+                pillEl.classList.add('hp-combo-pop');
+                if (_comboPillTimer) clearTimeout(_comboPillTimer);
+                _comboPillTimer = setTimeout(() => {
+                    pillEl.classList.add('hidden');
+                    pillEl.classList.remove('hp-combo-pop');
+                    _comboPillTimer = null;
+                }, 950);
+            }
+        },
+
+        clearWinFlash: function () {
+            if (_winFlashTimer) {
+                clearTimeout(_winFlashTimer);
+                _winFlashTimer = null;
+            }
+            if (_comboPillTimer) {
+                clearTimeout(_comboPillTimer);
+                _comboPillTimer = null;
+            }
+            if (typeof document !== 'undefined') {
+                const winEl = document.getElementById('hp-win-flash');
+                if (winEl) winEl.classList.remove('hp-win-active', 'hp-win-combo');
+                const pillEl = document.getElementById('hp-combo-pill');
+                if (pillEl) {
+                    pillEl.classList.add('hidden');
+                    pillEl.classList.remove('hp-combo-pop');
+                }
             }
         },
 
@@ -974,6 +1036,7 @@
 
             const revivedHp = Math.min(MAX_HP, Math.max(REVIVE_HP, this.getHp() + REVIVE_HP));
             this.setHp(revivedHp);
+            this.triggerWinFlash('heal');
             this.closeGameOver();
             this.closeHealthModal();
 
@@ -1006,6 +1069,7 @@
 
             st.xp -= FULL_REFILL_XP_COST;
             this.setHp(MAX_HP);
+            this.triggerWinFlash('heal');
             this.closeGameOver();
             this.closeHealthModal();
 

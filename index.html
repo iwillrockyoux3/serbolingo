@@ -20,7 +20,7 @@
     <script>
         // Version-Gated Code Cache Purge & Auto-Updater (Safe: Never touches user progress, XP, or streaks)
         (function() {
-            const CURRENT_APP_VERSION = '35';
+            const CURRENT_APP_VERSION = '36';
             try {
                 const storedVersion = localStorage.getItem('serbolingo_app_version');
                 if (storedVersion && storedVersion !== CURRENT_APP_VERSION) {
@@ -1625,12 +1625,12 @@
                     </div>
                     <div>
                         <h4 class="text-xs font-black text-slate-800 dark:text-white">Ažuriranje & Čišćenje Keša Koda</h4>
-                        <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">Osvežava aplikaciju na najnoviju verziju koda (v35). Tvoj napredak i XP ostaju 100% sačuvani.</p>
+                        <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">Osvežava aplikaciju na najnoviju verziju koda (v36). Tvoj napredak i XP ostaju 100% sačuvani.</p>
                     </div>
                 </div>
                 <button onclick="app.purgeCodeCacheAndReload()"
                     class="w-full py-2.5 px-3 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-xl font-bold text-xs border border-blue-200 dark:border-blue-800 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                    <span>⚡</span> <span>Očisti Keš Koda & Učitaj Najnoviju Verziju (v35)</span>
+                    <span>⚡</span> <span>Očisti Keš Koda & Učitaj Najnoviju Verziju (v36)</span>
                 </button>
             </div>
 
@@ -2614,9 +2614,11 @@
         </div>
     </div>
 
-    <!-- Priority 57: RPG Low-HP Vignette & Red Hit Flash Overlays -->
+    <!-- Priority 57: RPG Low-HP Vignette, Green Win Glow & Red Hit Flash Overlays -->
     <div id="hp-vignette-overlay" class="fixed inset-0 z-[190] pointer-events-none" aria-hidden="true"></div>
+    <div id="hp-win-flash" class="fixed inset-0 z-[194] pointer-events-none" aria-hidden="true"></div>
     <div id="hp-hit-flash" class="fixed inset-0 z-[195] pointer-events-none" aria-hidden="true"></div>
+    <div id="hp-combo-pill" class="hidden fixed top-16 left-1/2 -translate-x-1/2 z-[196] pointer-events-none px-3.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-green-500 text-white font-black text-xs shadow-lg shadow-emerald-500/40 border border-emerald-200/70 tracking-wide"></div>
 
     <!-- Priority 57: Clickable Health Bar Hub Modal -->
     <div id="hp-hub-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-[294] items-center justify-center p-4 fade-in">
@@ -3075,46 +3077,46 @@
             </div>
         </div>
     </div>
-    <script src="seed-data.js?v=35" charset="UTF-8"></script>
-    <script src="basics-data.js?v=35" charset="UTF-8"></script>
-    <script src="db.js?v=35" charset="UTF-8"></script>
-    <script src="alphabet-data.js?v=35" charset="UTF-8"></script>
-    <script src="explore-hub.js?v=35" charset="UTF-8"></script>
-    <script src="karaoke.js?v=35" charset="UTF-8"></script>
-    <script src="question-engine.js?v=35" charset="UTF-8"></script>
-    <script src="skill-tree.js?v=35" charset="UTF-8"></script>
-    <script src="roleplay.js?v=35" charset="UTF-8"></script>
-    <script src="voice-tutor.js?v=35" charset="UTF-8"></script>
-    <script src="stories.js?v=35" charset="UTF-8"></script>
-    <script src="cloze.js?v=35" charset="UTF-8"></script>
-    <script src="slang.js?v=35" charset="UTF-8"></script>
-    <script src="pitch-accent.js?v=35" charset="UTF-8"></script>
-    <script src="rhythm.js?v=35" charset="UTF-8"></script>
-    <script src="ghost-arena.js?v=35" charset="UTF-8"></script>
-    <script src="arcade.js?v=35" charset="UTF-8"></script>
-    <script src="trophy-cabinet.js?v=35" charset="UTF-8"></script>
-    <script src="monty-winner.js?v=35" charset="UTF-8"></script>
-    <script src="visual-lens.js?v=35" charset="UTF-8"></script>
-    <script src="commute.js?v=35" charset="UTF-8"></script>
-    <script src="health-engine.js?v=35" charset="UTF-8"></script>
-    <script src="vip-paywall.js?v=35" charset="UTF-8"></script>
-    <script src="shop-engine.js?v=35" charset="UTF-8"></script>
-    <script src="hint-engine.js?v=35" charset="UTF-8"></script>
-    <script src="classroom.js?v=35" charset="UTF-8"></script>
-    <script src="placement-test.js?v=35" charset="UTF-8"></script>
-    <script src="league-system.js?v=35" charset="UTF-8"></script>
-    <script src="srs-engine.js?v=35" charset="UTF-8"></script>
-    <script src="touch-haptics.js?v=35" charset="UTF-8"></script>
-    <script src="grammar-tooltips.js?v=35" charset="UTF-8"></script>
-    <script src="grammar-sandbox.js?v=35" charset="UTF-8"></script>
-    <script src="immersion-clips.js?v=35" charset="UTF-8"></script>
-    <script src="streak-retention.js?v=35" charset="UTF-8"></script>
-    <script src="serbo-reels.js?v=35" charset="UTF-8"></script>
-    <script src="smart-story.js?v=35" charset="UTF-8"></script>
-    <script src="language-exchange.js?v=35" charset="UTF-8"></script>
-    <script src="community-forum.js?v=35" charset="UTF-8"></script>
-    <script src="bug-report.js?v=35" charset="UTF-8"></script>
-    <script src="app.js?v=35" charset="UTF-8"></script>
+    <script src="seed-data.js?v=36" charset="UTF-8"></script>
+    <script src="basics-data.js?v=36" charset="UTF-8"></script>
+    <script src="db.js?v=36" charset="UTF-8"></script>
+    <script src="alphabet-data.js?v=36" charset="UTF-8"></script>
+    <script src="explore-hub.js?v=36" charset="UTF-8"></script>
+    <script src="karaoke.js?v=36" charset="UTF-8"></script>
+    <script src="question-engine.js?v=36" charset="UTF-8"></script>
+    <script src="skill-tree.js?v=36" charset="UTF-8"></script>
+    <script src="roleplay.js?v=36" charset="UTF-8"></script>
+    <script src="voice-tutor.js?v=36" charset="UTF-8"></script>
+    <script src="stories.js?v=36" charset="UTF-8"></script>
+    <script src="cloze.js?v=36" charset="UTF-8"></script>
+    <script src="slang.js?v=36" charset="UTF-8"></script>
+    <script src="pitch-accent.js?v=36" charset="UTF-8"></script>
+    <script src="rhythm.js?v=36" charset="UTF-8"></script>
+    <script src="ghost-arena.js?v=36" charset="UTF-8"></script>
+    <script src="arcade.js?v=36" charset="UTF-8"></script>
+    <script src="trophy-cabinet.js?v=36" charset="UTF-8"></script>
+    <script src="monty-winner.js?v=36" charset="UTF-8"></script>
+    <script src="visual-lens.js?v=36" charset="UTF-8"></script>
+    <script src="commute.js?v=36" charset="UTF-8"></script>
+    <script src="health-engine.js?v=36" charset="UTF-8"></script>
+    <script src="vip-paywall.js?v=36" charset="UTF-8"></script>
+    <script src="shop-engine.js?v=36" charset="UTF-8"></script>
+    <script src="hint-engine.js?v=36" charset="UTF-8"></script>
+    <script src="classroom.js?v=36" charset="UTF-8"></script>
+    <script src="placement-test.js?v=36" charset="UTF-8"></script>
+    <script src="league-system.js?v=36" charset="UTF-8"></script>
+    <script src="srs-engine.js?v=36" charset="UTF-8"></script>
+    <script src="touch-haptics.js?v=36" charset="UTF-8"></script>
+    <script src="grammar-tooltips.js?v=36" charset="UTF-8"></script>
+    <script src="grammar-sandbox.js?v=36" charset="UTF-8"></script>
+    <script src="immersion-clips.js?v=36" charset="UTF-8"></script>
+    <script src="streak-retention.js?v=36" charset="UTF-8"></script>
+    <script src="serbo-reels.js?v=36" charset="UTF-8"></script>
+    <script src="smart-story.js?v=36" charset="UTF-8"></script>
+    <script src="language-exchange.js?v=36" charset="UTF-8"></script>
+    <script src="community-forum.js?v=36" charset="UTF-8"></script>
+    <script src="bug-report.js?v=36" charset="UTF-8"></script>
+    <script src="app.js?v=36" charset="UTF-8"></script>
 </body>
 
 </html>

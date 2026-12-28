@@ -913,8 +913,16 @@ const app = {
             if (appContainer) appContainer.style.paddingBottom = '';
             app.updatePwaInstallUi();
         }
-        if (vid !== 'lesson' && window.HealthEngine && typeof window.HealthEngine.stopHeartbeat === 'function') {
-            window.HealthEngine.stopHeartbeat();
+        if (vid === 'lesson') {
+            state.lessonCombo = 0;
+        }
+        if (vid !== 'lesson' && window.HealthEngine) {
+            if (typeof window.HealthEngine.stopHeartbeat === 'function') {
+                window.HealthEngine.stopHeartbeat();
+            }
+            if (typeof window.HealthEngine.clearWinFlash === 'function') {
+                window.HealthEngine.clearWinFlash();
+            }
         }
 
         if (vid === 'explore') {
@@ -991,6 +999,7 @@ const app = {
         state.currentLessonIndex = 0;
         state.lastLessonMistakes = 0;
         state.currentLessonXpEarned = 0;
+        state.lessonCombo = 0;
         app.saveStats();
         app.navigate('lesson');
         app.renderQuestion();
@@ -1018,6 +1027,7 @@ const app = {
             state.currentLessonIndex = 0;
             state.lastLessonMistakes = 0;
             state.currentLessonXpEarned = 0;
+            state.lessonCombo = 0;
             
             app.saveStats();
             app.navigate('lesson');
@@ -1313,6 +1323,7 @@ const app = {
             state.currentLessonIndex = 0;
             state.lastLessonMistakes = 0;
             state.currentLessonXpEarned = 0;
+            state.lessonCombo = 0;
 
             app.saveStats();
             app.navigate('lesson');
@@ -1623,6 +1634,7 @@ const app = {
             state.currentLessonIndex = 0;
             state.lastLessonMistakes = 0;
             state.currentLessonXpEarned = 0;
+            state.lessonCombo = 0;
 
             app.saveStats();
             app.navigate('lesson');
@@ -3730,6 +3742,10 @@ const app = {
 
             if (isC) {
                 app.playSound('correct');
+                state.lessonCombo = (state.lessonCombo || 0) + 1;
+                if (window.HealthEngine && typeof window.HealthEngine.triggerWinFlash === 'function') {
+                    window.HealthEngine.triggerWinFlash(state.lessonCombo);
+                }
                 const xpMult = (window.ShopEngine && window.ShopEngine.isDoubleXpActive()) ? 2 : 1;
                 const earnedXp = 10 * xpMult;
                 state.xp += earnedXp;
@@ -3807,6 +3823,7 @@ const app = {
                 if (state.skills[skill] < 100) state.skills[skill] += 2;
             } else {
                 app.playSound('incorrect');
+                state.lessonCombo = 0;
                 const isVipUnlimited = !!((window.VipEngine && typeof window.VipEngine.hasVipAccess === 'function' && window.VipEngine.hasVipAccess()) || (window.StreakEngine && typeof window.StreakEngine.isVipActive === 'function' && window.StreakEngine.isVipActive()));
                 if (window.HealthEngine && typeof window.HealthEngine.applyWrongAnswerDamage === 'function') {
                     window.HealthEngine.applyWrongAnswerDamage(l, state.lessonMode);
@@ -3981,6 +3998,7 @@ const app = {
             }, 1500); // Show after standard toasts
         }
         state.currentLessonXpEarned = 0;
+        state.lessonCombo = 0;
 
         if (!state.lastLessonMistakes) {
             state.lastLessonPerfect = true;

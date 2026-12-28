@@ -185,7 +185,7 @@
 | P55.1 | Spoken Voice-to-Voice AI Language Tutor (Native Walkie-Talkie Loop + Live Teacher Chalkboard) | 🆕 New | `app.js`, `voice-tutor.js`, `classroom.js`, `touch-haptics.js`, `index.html`, `sw.js` | ✅ DONE |
 | P56.1 | 3-Day Streak ➔ 30-Minute VIP "God Mode" All-Access Pass (v31) | 🆕 New | `app.js`, `index.html`, `touch-haptics.js`, `streak-retention.js`, `sw.js` | ✅ DONE |
 | P56.2 | VIP Upgrade Paywall UI, Yearly/Monthly Pricing & Freemium Feature Gates (v33 — client UI/quotas done; Lifetime removed; live Play Billing/RevenueCat hooks await P20.2/P20.3) | 🆕 New | `vip-paywall.js`, `index.html`, `app.js`, `streak-retention.js`, `shop-engine.js`, `voice-tutor.js`, `classroom.js`, `arcade.js`, `ghost-arena.js`, `smart-story.js`, `touch-haptics.js`, `sw.js` | ✅ DONE |
-| P57.1 | RPG Health Bar (0%–100%), Variable Question Damage, Red Hit Flash, Escalating Heartbeat Vignette, Full-Red Wrong Cards, Game Over & Diamond Skins (v35) | 🆕 New | `health-engine.js`, `styles.css`, `index.html`, `app.js`, `vip-paywall.js`, `streak-retention.js`, `shop-engine.js`, `league-system.js`, `touch-haptics.js`, `classroom.js`, `sw.js` | ✅ DONE |
+| P57.1 | RPG Health Bar (0%–100%), Variable Question Damage, Red Hit Flash, Soft Green Win/Combo Edge Glow, Escalating Heartbeat Vignette, Full-Red Wrong Cards, Game Over & Diamond Skins (v36) | 🆕 New | `health-engine.js`, `styles.css`, `index.html`, `app.js`, `vip-paywall.js`, `streak-retention.js`, `shop-engine.js`, `league-system.js`, `touch-haptics.js`, `classroom.js`, `sw.js` | ✅ DONE |
 
 ---
 
@@ -198,7 +198,7 @@
 | Learning Modules | 7/7 | 0 |
 | Entertainment & Media | 5/5 | 0 |
 | AI & Audio | 4/4 | 0 |
-| Mobile Hardening & Release Milestones (v14–v35) | 25/25 | 0 |
+| Mobile Hardening & Release Milestones (v14–v36) | 25/25 | 0 |
 | Gamification & Stats | 7/7 | 0 |
 | High Priority Roadmap (P1, P2, P5, P13, P14) | 10/10 | 0 |
 | Medium Priority Roadmap (P3, P4, P6, P7, P17, P30, P31) | 9/9 | 0 |
@@ -207,11 +207,10 @@
 | **TOTAL (All Checklists & Unique Roadmap Rows)** | **118/131** | **13** |
 
 > [!NOTE]
-> **v35 RPG Health Polish: Full-Red Wrong Cards & Escalating Heartbeat Loudness (2026-12-27):**
+> **v36 Soft Green Right-Answer Edge Glow & Combo Streak Pulse (2026-12-28):**
 > - Exact unique `P*` table rows: `75` (`62` `✅ DONE`, `1` `⬜ TODO` = **`P20.2`** Google Play Store submission, `12` `⬜ FUTURE` incl. server-side Billing/RevenueCat receipt SDK & email win-backs). Static checklist items: `56/56`.
-> - Fixed `.option-btn` wrong-answer card highlighting across Picture Choice, Listening, Dialogue, MCQ, Alphabet Picture/Listen (`app.js` + `.option-wrong`/`.option-correct` rules in `styles.css`), dark feedback card contrast (`dark:bg-red-900/40`), and post-check `#lesson-action-row` hiding so the entire wrong card fills solid red matching the full green correct card.
-> - Upgraded `HealthEngine.playHeartbeatPulse()` in [`health-engine.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/health-engine.js) to use dual-layer triangle+sine oscillators that escalate smoothly in gain and tempo as HP drops from `35%` toward `1%` (`0.317` -> `0.488` -> `0.660` peak multiplier) while staying completely silent when Profile Sound (`sfx`) is muted.
-> - Three-way web asset parity verified byte-for-byte (`53/53` top-level `www/` files matched in `android/app/src/main/assets/public/`, `0` missing, `0` stale, `0` BOM; `v35`, 40 script tags). No Gradle/AAB build was run (Build Gating preserved until `"RUN FINAL BUILD"` + Android SDK setup).
+> - Added `#hp-win-flash` and `#hp-combo-pill` in [`index.html`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/index.html) + keyframes in [`styles.css`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/styles.css) + `HealthEngine.triggerWinFlash()` / `clearWinFlash()` in [`health-engine.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/health-engine.js), wired into `app.js` (`state.lessonCombo` reset on lesson entry / wrong answer / completion) and `shop-engine.js` (`heart_refill` heal flash): gentle outer emerald glow on normal right answers (`1–2`), stronger emerald border shimmer + floating badge (`3x Combo!`, `5x+ SERIJA!`, or `Zdravlje Dopunjeno!`) on streaks and heals.
+> - Three-way web asset parity verified byte-for-byte (`53/53` top-level `www/` files matched in `android/app/src/main/assets/public/`, `0` missing, `0` stale, `0` BOM; `v36`, 40 script tags). No Gradle/AAB build was run (Build Gating preserved until `"RUN FINAL BUILD"` + Android SDK setup).
 > - Next pre-launch priority: **`P20.2` / Option 2** — Privacy Policy & Google Play Store listing text + real-device QA sweep, then RevenueCat/Google Play Billing + Google Sign-In (`Java 17+` & Android SDK required for final AAB build).
 
 ---
