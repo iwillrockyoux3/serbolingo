@@ -1,6 +1,8 @@
 const state = {
     user: null, xp: 0, dailyXP: 0, dailyGoal: 50, streak: 0, maxStreak: 0, hearts: 5, hp: 100,
-    unlockedHpSkins: ['rpg_emerald'], equippedHpSkin: 'rpg_emerald', totalLessons: 0,
+    unlockedHpSkins: ['rpg_emerald'], equippedHpSkin: 'rpg_emerald',
+    lastHitDamage: 0, comboStreak: 0, comboStars: 3, comboDangerActive: false, combo40Count: 0,
+    comboHealedWordsToday: null, promo: null, totalLessons: 0,
     correctAnswers: 0, totalAnswers: 0, chartPeriod: 'week', currentLevelKey: null, currentLessonIndex: 0,
     goalCelebrated: false,
     history: {}, // Format: "YYYY-MM-DD": { xp: 0, lessons: 0 }
@@ -400,6 +402,9 @@ const app = {
             if (window.HealthEngine && typeof window.HealthEngine.ensureStateMigration === 'function') {
                 window.HealthEngine.ensureStateMigration(state);
             }
+            if (window.PromoEngine && typeof window.PromoEngine.ensurePromoState === 'function') {
+                window.PromoEngine.ensurePromoState(state);
+            }
         } else {
             // Apply defaults if no stats exist
             if (!state.settings) state.settings = { darkMode: true, volume: { sfx: 1.0, tts: 1.0 }, appLanguage: 'sr_lat', learningDirection: 'sr_to_en' };
@@ -413,6 +418,15 @@ const app = {
             state.hearts = 5;
             state.unlockedHpSkins = ['rpg_emerald'];
             state.equippedHpSkin = 'rpg_emerald';
+            state.lastHitDamage = 0;
+            state.comboStreak = 0;
+            state.comboStars = 3;
+            state.comboDangerActive = false;
+            state.combo40Count = 0;
+            state.comboHealedWordsToday = { date: new Date().toISOString().split('T')[0], words: {} };
+            if (window.PromoEngine && typeof window.PromoEngine.ensurePromoState === 'function') {
+                window.PromoEngine.ensurePromoState(state);
+            }
             state.unlockedAvatars = [];
             state.unlockedTitles = [];
             state.equippedTitle = null;
@@ -451,6 +465,8 @@ const app = {
             state.questChestClaimed = false;
             state.hp = 100; // Refill HP & hearts daily
             state.hearts = 5;
+            state.lastHitDamage = 0;
+            state.comboHealedWordsToday = { date: today, words: {} };
             state.quests = (window.ShopEngine && window.ShopEngine.generateDailyQuests)
                 ? window.ShopEngine.generateDailyQuests()
                 : generateDailyQuests(); // Reset quests daily
@@ -877,6 +893,9 @@ const app = {
         if (window.HealthEngine && typeof window.HealthEngine.init === 'function') {
             window.HealthEngine.init();
         }
+        if (window.PromoEngine && typeof window.PromoEngine.init === 'function') {
+            window.PromoEngine.init();
+        }
         app.applyLanguage();
         app.updateProfileUI();
         app.updateStatsUI();
@@ -912,9 +931,6 @@ const app = {
             if (navBar) navBar.classList.remove('hidden');
             if (appContainer) appContainer.style.paddingBottom = '';
             app.updatePwaInstallUi();
-        }
-        if (vid === 'lesson') {
-            state.lessonCombo = 0;
         }
         if (vid !== 'lesson' && window.HealthEngine) {
             if (typeof window.HealthEngine.stopHeartbeat === 'function') {
@@ -996,10 +1012,10 @@ const app = {
         state._classroomBadge = opts.badge || null;
         state.currentLevelKey = opts.levelKey || state.lessonMode;
         state.currentSkillId = 'classroom';
+        state.isReplayLesson = Boolean(opts && opts.isReplay);
         state.currentLessonIndex = 0;
         state.lastLessonMistakes = 0;
         state.currentLessonXpEarned = 0;
-        state.lessonCombo = 0;
         app.saveStats();
         app.navigate('lesson');
         app.renderQuestion();
@@ -1023,11 +1039,14 @@ const app = {
                 return;
             }
 
+            state.tierWorkout = null;
+            state.basicsWorkout = null;
+            state.isReplayLesson = false;
             state.currentLevelKey = k;
+            state.currentSkillId = null;
             state.currentLessonIndex = 0;
             state.lastLessonMistakes = 0;
             state.currentLessonXpEarned = 0;
-            state.lessonCombo = 0;
             
             app.saveStats();
             app.navigate('lesson');
@@ -1170,6 +1189,9 @@ const app = {
                 app.showToast('Nema dovoljno reÄi u bazi za ovu lekciju.', 'error');
                 return;
             }
+            state.tierWorkout = null;
+            state.basicsWorkout = null;
+            state.isReplayLesson = false;
             state.currentLevelKey = skillId;
             state.currentSkillId = skillId;
             state.currentLessonIndex = 0;
@@ -1318,12 +1340,13 @@ const app = {
             state.cantSpeak = false;
             state.cantListen = false;
             state.lessonMode = mode;
+            state.basicsWorkout = null;
+            state.isReplayLesson = false;
             state.currentLevelKey = `tier_workout_${tierIndex}_${mode}`;
             state.currentSkillId = null;
             state.currentLessonIndex = 0;
             state.lastLessonMistakes = 0;
             state.currentLessonXpEarned = 0;
-            state.lessonCombo = 0;
 
             app.saveStats();
             app.navigate('lesson');
@@ -1629,12 +1652,13 @@ const app = {
             state.cantSpeak = false;
             state.cantListen = false;
             state.lessonMode = mode;
+            state.tierWorkout = null;
+            state.isReplayLesson = false;
             state.currentLevelKey = `basics_${stage}_${mode === 'standard' ? page : mode}`;
             state.currentSkillId = 'basics';
             state.currentLessonIndex = 0;
             state.lastLessonMistakes = 0;
             state.currentLessonXpEarned = 0;
-            state.lessonCombo = 0;
 
             app.saveStats();
             app.navigate('lesson');
@@ -3742,9 +3766,11 @@ const app = {
 
             if (isC) {
                 app.playSound('correct');
-                state.lessonCombo = (state.lessonCombo || 0) + 1;
-                if (window.HealthEngine && typeof window.HealthEngine.triggerWinFlash === 'function') {
-                    window.HealthEngine.triggerWinFlash(state.lessonCombo);
+                if (window.HealthEngine && typeof window.HealthEngine.applyRightAnswerCombo === 'function') {
+                    window.HealthEngine.applyRightAnswerCombo(l, state.lessonMode);
+                } else {
+                    state.comboStreak = (state.comboStreak || 0) + 1;
+                    state.lessonCombo = state.comboStreak;
                 }
                 const xpMult = (window.ShopEngine && window.ShopEngine.isDoubleXpActive()) ? 2 : 1;
                 const earnedXp = 10 * xpMult;
@@ -3823,7 +3849,6 @@ const app = {
                 if (state.skills[skill] < 100) state.skills[skill] += 2;
             } else {
                 app.playSound('incorrect');
-                state.lessonCombo = 0;
                 const isVipUnlimited = !!((window.VipEngine && typeof window.VipEngine.hasVipAccess === 'function' && window.VipEngine.hasVipAccess()) || (window.StreakEngine && typeof window.StreakEngine.isVipActive === 'function' && window.StreakEngine.isVipActive()));
                 if (window.HealthEngine && typeof window.HealthEngine.applyWrongAnswerDamage === 'function') {
                     window.HealthEngine.applyWrongAnswerDamage(l, state.lessonMode);
@@ -3998,7 +4023,7 @@ const app = {
             }, 1500); // Show after standard toasts
         }
         state.currentLessonXpEarned = 0;
-        state.lessonCombo = 0;
+        state.isReplayLesson = false;
 
         if (!state.lastLessonMistakes) {
             state.lastLessonPerfect = true;

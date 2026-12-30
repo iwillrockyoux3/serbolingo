@@ -185,7 +185,8 @@
 | P55.1 | Spoken Voice-to-Voice AI Language Tutor (Native Walkie-Talkie Loop + Live Teacher Chalkboard) | 🆕 New | `app.js`, `voice-tutor.js`, `classroom.js`, `touch-haptics.js`, `index.html`, `sw.js` | ✅ DONE |
 | P56.1 | 3-Day Streak ➔ 30-Minute VIP "God Mode" All-Access Pass (v31) | 🆕 New | `app.js`, `index.html`, `touch-haptics.js`, `streak-retention.js`, `sw.js` | ✅ DONE |
 | P56.2 | VIP Upgrade Paywall UI, Yearly/Monthly Pricing & Freemium Feature Gates (v33 — client UI/quotas done; Lifetime removed; live Play Billing/RevenueCat hooks await P20.2/P20.3) | 🆕 New | `vip-paywall.js`, `index.html`, `app.js`, `streak-retention.js`, `shop-engine.js`, `voice-tutor.js`, `classroom.js`, `arcade.js`, `ghost-arena.js`, `smart-story.js`, `touch-haptics.js`, `sw.js` | ✅ DONE |
-| P57.1 | RPG Health Bar (0%–100%), Variable Question Damage, Red Hit Flash, Soft Green Win/Combo Edge Glow, Escalating Heartbeat Vignette, Full-Red Wrong Cards, Game Over & Diamond Skins (v36) | 🆕 New | `health-engine.js`, `styles.css`, `index.html`, `app.js`, `vip-paywall.js`, `streak-retention.js`, `shop-engine.js`, `league-system.js`, `touch-haptics.js`, `classroom.js`, `sw.js` | ✅ DONE |
+| P57.1 | Dual-System RPG Health Bar (0%–100%), Variable Damage, Alive-Only Health Packs, Zero `0%` Revive, 25x Danger Zone + 3 Shield Stars, 40x Full Refill, Anti-Cheat, Red/Green Edge Flash, Escalating Heartbeat, Full-Red Cards & Diamond Skins (v37) | 🆕 New | `health-engine.js`, `styles.css`, `index.html`, `app.js`, `vip-paywall.js`, `streak-retention.js`, `shop-engine.js`, `league-system.js`, `touch-haptics.js`, `classroom.js`, `sw.js` | ✅ DONE |
+| P58.1 | Player-Powered Viral Growth, Friend Invite Milestones (1/3/5/10 Friends), Daily Share Quests & Video Creator Bounties Hub (v37 — client hub done; cloud friend count sync awaits P20.3/P21.4) | 🆕 New | `promo-engine.js`, `index.html`, `app.js`, `touch-haptics.js`, `sw.js` | ✅ DONE |
 
 ---
 
@@ -198,19 +199,22 @@
 | Learning Modules | 7/7 | 0 |
 | Entertainment & Media | 5/5 | 0 |
 | AI & Audio | 4/4 | 0 |
-| Mobile Hardening & Release Milestones (v14–v36) | 25/25 | 0 |
+| Mobile Hardening & Release Milestones (v14–v37) | 25/25 | 0 |
 | Gamification & Stats | 7/7 | 0 |
 | High Priority Roadmap (P1, P2, P5, P13, P14) | 10/10 | 0 |
 | Medium Priority Roadmap (P3, P4, P6, P7, P17, P30, P31) | 9/9 | 0 |
 | Lower Priority Roadmap (P12, P18–P20, P24–P28, P32–P47) | 26/27 | 1 |
-| Future & Recent Upgrades (P12.2, P20.3–P22.4, P24.2, P32, P40.2, P48–P57) | 17/29 | 12 |
-| **TOTAL (All Checklists & Unique Roadmap Rows)** | **118/131** | **13** |
+| Future & Recent Upgrades (P12.2, P20.3–P22.4, P24.2, P32, P40.2, P48–P58) | 18/30 | 12 |
+| **TOTAL (All Checklists & Unique Roadmap Rows)** | **119/132** | **13** |
 
 > [!NOTE]
-> **v36 Soft Green Right-Answer Edge Glow & Combo Streak Pulse (2026-12-28):**
-> - Exact unique `P*` table rows: `75` (`62` `✅ DONE`, `1` `⬜ TODO` = **`P20.2`** Google Play Store submission, `12` `⬜ FUTURE` incl. server-side Billing/RevenueCat receipt SDK & email win-backs). Static checklist items: `56/56`.
-> - Added `#hp-win-flash` and `#hp-combo-pill` in [`index.html`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/index.html) + keyframes in [`styles.css`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/styles.css) + `HealthEngine.triggerWinFlash()` / `clearWinFlash()` in [`health-engine.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/health-engine.js), wired into `app.js` (`state.lessonCombo` reset on lesson entry / wrong answer / completion) and `shop-engine.js` (`heart_refill` heal flash): gentle outer emerald glow on normal right answers (`1–2`), stronger emerald border shimmer + floating badge (`3x Combo!`, `5x+ SERIJA!`, or `Zdravlje Dopunjeno!`) on streaks and heals.
-> - Three-way web asset parity verified byte-for-byte (`53/53` top-level `www/` files matched in `android/app/src/main/assets/public/`, `0` missing, `0` stale, `0` BOM; `v36`, 40 script tags). No Gradle/AAB build was run (Build Gating preserved until `"RUN FINAL BUILD"` + Android SDK setup).
+> **v37 Dual-System RPG Health + 25x/40x Shield Loop, Monthly #1 VIP & Player Promo Hub (2026-12-30):**
+> - Exact unique `P*` table rows: `76` (`63` `✅ DONE`, `1` `⬜ TODO` = **`P20.2`** Google Play Store submission, `12` `⬜ FUTURE` incl. server-side Billing/RevenueCat/Firebase verification). Static checklist items: `56/56`.
+> - **Monthly-First Monetization (`vip-paywall.js` v37)**: Reordered paywall plans so **Monthly VIP (`$5.99/mo`)** renders #1 and is pre-selected by default, with **Yearly VIP (`$35.99/yr` w/ 7-day trial)** right below as #2.
+> - **System 1 Strict Health (`health-engine.js` v37)**: Removed all `0%` diamond revives so `0%` is true Game Over; added alive-only (`1%–99%`) Emergency Health Packs inside `#hp-hub-modal` (**Undo Last Hit `10 💎`** & **Medkit `+50%` `20 💎`**).
+> - **System 2 Cross-Lesson Combo & 3 Shield Stars**: Separated `comboStreak` across lessons with a 5-stage pull-and-push healing ramp (`0%` → trickle → climb → 1:1 mistake match → out-heal 2 mistakes → **`40x` full `100%` HP refill** + clean reset to `0x`), progressive `-3/-5/-8` drops `<25x`, dramatic Red Danger Zone warning at `25x` activating **3 Shield Stars** (`15 💎` Star repair, 3rd miss resets streak to `0x`), plus **Same-Day Per-Word Cooldown** and **Completed-Level / Replay / Free-Mode anti-cheat locks**.
+> - **Player Promo Hub (`promo-engine.js` v37 — `P58.1`)**: Added `#promo-hub-modal` & Profile `🎁 Pozovi & 💎` button featuring `SL-*` personal invite codes (`+25 💎` friend welcome on `?ref=`, self-ref & repeat claim blocked), 1/3/5/10-friend milestone tracker, daily cooldown social share quest (`+10 💎/day`), and TikTok/Reels/Shorts Creator Video submission form (150–500 💎 + Monthly VIP tiers).
+> - Three-way web asset parity verified byte-for-byte (`54/54` top-level `www/` files matched in `android/app/src/main/assets/public/`, `0` missing, `0` stale, `0` BOM; `v37`, 41 script tags). No Gradle/AAB build was run (Build Gating preserved until `"RUN FINAL BUILD"` + Android SDK setup).
 > - Next pre-launch priority: **`P20.2` / Option 2** — Privacy Policy & Google Play Store listing text + real-device QA sweep, then RevenueCat/Google Play Billing + Google Sign-In (`Java 17+` & Android SDK required for final AAB build).
 
 ---

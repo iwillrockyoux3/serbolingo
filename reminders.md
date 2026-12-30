@@ -729,7 +729,7 @@ rhythm.js script tag added to index.html. Launch tile added in Arcade grid ("Muz
   - [ ] Direct link-in-bio leading to Play Store / PWA download.
 
 - [ ] **4. The 3-Phase Zero-Dollar Launch Roadmap**:
-  - [ ] **Phase 1 (Closed Beta & Review Seeding)**: Share 20–30 free lifetime access codes on `r/serbian` in exchange for honest initial reviews, priming the store algorithm.
+  - [ ] **Phase 1 (Closed Beta & Review Seeding)**: Share 20–30 free Monthly VIP promo codes on `r/serbian` in exchange for honest initial reviews, priming the store algorithm.
   - [ ] **Phase 2 (Indie Developer Story Public Launch)**: Share the authentic creator journey (*"I built a fast, 100% offline Serbian learning app to fix X"*).
   - [ ] **Phase 3 (Consistent Content Rhythm)**: Publish 2–3 short videos or community guides weekly to maintain compounding organic installs.
 
@@ -861,6 +861,35 @@ rhythm.js script tag added to index.html. Launch tile added in Arcade grid ("Muz
 
 ---
 
+## ✅ ❤️🔥 Priority 57: Dual-System RPG Health Bar, Variable Damage, Heartbeat Vignette, Alive-Only Packs & 25x/40x Combo Shield Loop (DONE)
+> **Status**: ✅ COMPLETED (v34–v37 — Core Gameplay, Survival Tension & Monthly Subscription / Diamond Sink Synergy)
+> **Concept**: Replaces flat 5-heart counters with two balanced systems pushing skill, survival excitement, Monthly VIP conversions (#1), Yearly VIP (#2), and Diamond spending (#3).
+
+- [x] **1. System 1 — Survival Health Bar (`0%–100%`) & Alive-Only Health Packs (`health-engine.js`, `vip-paywall.js`)**:
+  - [x] Header percentage pill (`#header-hp-btn`) + clickable `#hp-hub-modal`, Profile Health Bar (`#profile-hp-container`), variable question damage (`-10%` easy to `-30%` hard/speaking; `0%` VIP/Mistake Vault/Exams) shown symmetrically beside `Proveri` (`#lesson-damage-pill`), full-red wrong option cards (`.option-wrong`), red hit flash/shake, progressive crimson edge vignette (`<=35%`) with louder/faster speaker-friendly heartbeat strictly obeying Profile Sounds & Vibration settings, and 7 Diamond-unlockable skins (including Classic Hearts `♥♥♥♥♥`).
+  - [x] **Strict `0%` Game Over (No Diamond Revives)**: Dropping to `0%` ends the lesson run cleanly (earned XP preserved), pauses new regular lessons until tomorrow's `100%` reset, and highlights **Monthly VIP (`$5.99/mo`) #1** first (with Yearly `$35.99/yr` #2, free Mistake Vault, or outside-run `100 XP` Shop refill).
+  - [x] **Alive-Only Health Packs (`1%–99%`)**: Spend Diamonds while still alive via `#hp-hub-modal` for **Undo Last Hit (`10 💎`)** restoring exact last damage or **Medkit Pack (`20 💎`, `+50% HP`)**.
+
+- [x] **2. System 2 — Cross-Lesson Combo Streak & 3 Shield Stars (`25x` Danger Zone / `40x` Full Refill)**:
+  - [x] **5-Stage Pull-and-Push Healing Curve**: `0–2x` (`0%`) ➔ `3–7x` (`+1–3%` trickle) ➔ `8–15x` (`+3–11%` climb) ➔ `16–24x` (`~1x` mistake match) ➔ `25–39x` (out-heals `1.6x–1.8x` mistakes!) ➔ **`40x` Champion Free `100%` Health Refill** (cleanly cycles back to `0x`).
+  - [x] **Two-Phase Risk Escalation**: Below `25x`, mistakes drop streak progressively (`-3` / `-5` / `-8`) while 3 Shield Stars sit standby. Crossing `25x` flashes a **Red Danger Warning** and arms the **3 Shield Stars**—misses break Stars (`3 ➔ 2 ➔ 1`), losing the 3rd wipes the whole streak to `0x`, and players can repair broken Stars for **`15 💎`**.
+  - [x] **Anti-Farming Rules**: Same-day per-word healing cooldown (`state.comboHealedWordsToday`) + `0%` heal/streak-charging on mastered skills (`Crown >= 5`), beaten Basics/Alphabet/Classroom replays, and `0%`-damage modes.
+
+---
+
+## ⚡ 📢 Priority 58: Player-Powered Viral Growth, Friend Invite Milestones & Video Creator Bounties ("Organski Ambasadori")
+> **Status**: Client Promo Hub Built (`promo-engine.js`, v37) · Cloud Verification Pending (`Firebase / Supabase` with `P20.3` / `P21.4`)
+> **Concept**: Turns every active student into an unpaid micro-promoter earning Diamonds and VIP rewards for inviting up to `10+` friends, sharing daily, and publishing TikTok/Reels/Shorts videos.
+
+- [x] **1. Personal Invite Hub & Referral Capture (`promo-engine.js`, `#promo-hub-modal`)**:
+  - [x] Unique `SL-*` personal invite codes + `?ref=` URL auto-capture awarding `+25 💎` friend welcome bonus (1-per-device lock, self-referral blocked).
+  - [x] **Tiered Friend Milestones (`0/10`)**: `1 Friend` (`+25 💎`), `3 Friends` (`+60 💎`), `5 Friends` (`+100 💎 + 30m VIP`), `10 Friends` (`+250 💎 + 3-Day VIP`), synced with cloud user accounts at launch.
+- [x] **2. Daily Social Share Quests**: One-tap sharing to WhatsApp, Viber, Telegram, X, and native share sheet paying `+10 💎` once per 24h day.
+- [x] **3. Video Creator Bounties (TikTok / Instagram Reels / YouTube Shorts)**: Submit video links w/ `#SerboLingo` + personal code for pending review rewards (`1,000+` views = `+150 💎`, `10,000+` views = `+500 💎` + 1-Month Free VIP!).
+- [ ] **4. Backend Invite & Video Payout Verification (Pre-Launch `P20.3`/`P21.4`)**: Wire Firebase/Supabase cloud functions to verify unique friend sign-ups (preventing multi-account phone farming) and issue signed verified creator payout codes / VIP grants.
+
+---
+
 ## 🛠️ Mobile Hardening & QA Audit Log
 - **2026-11-22**:
   - **Duplicate Options Elimination**: Implemented text-level distractor deduplication in `question-engine.js` across multiple choice, picture choice, listening, and matching pairs. Prevents duplicate options (e.g., double "please" or double "molim") caused by duplicate dictionary entries across categories.
@@ -936,6 +965,14 @@ rhythm.js script tag added to index.html. Launch tile added in Arcade grid ("Muz
   - **What changed**: Added [`#hp-win-flash`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/index.html) and non-blocking floating [`#hp-combo-pill`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/index.html) with [`hp-win-soft-kf` / `hp-win-combo-kf`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/styles.css) + [`HealthEngine.triggerWinFlash()`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/health-engine.js), wired into [`app.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/app.js) (`state.lessonCombo` reset on lesson entry / wrong answer / completion) and [`shop-engine.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/shop-engine.js) (`heart_refill`): soft quick outer-edge green glow on normal right answers (`1–2`), stronger emerald border shimmer + floating badge (`3x Combo!`, `5x+ SERIJA!`, or `Zdravlje Dopunjeno!`) on streaks and heals. Wrong answers and leaving a lesson immediately clear any lingering win glow.
   - **Verification & Sync**: Bumped cache/scripts to `v36` in [`index.html`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/index.html) and [`sw.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/sw.js); synced all 6 modified files to `www/` and `android/app/src/main/assets/public/` (`53/53` parity match, `0` BOM, no Gradle build); passed Node `node -c` and full post-edit VM QA checks.
   - **Exact Next Step**: Try right answers, streaks, and wrong answers live on phone—keep, tone down, or disable the green glow based on eye comfort, then move to Privacy Policy & Play Store listing text (`P20.2`).
+- **2026-12-30 (v37 — Dual-System RPG Health + 25x/40x Shield Loop, Alive-Only Health Packs, Monthly-First VIP & Player Promo Hub)**:
+  - **What changed (`Priority 57` completion & `Priority 58`)**:
+    - Flipped [`vip-paywall.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/vip-paywall.js) to make **Monthly VIP (`$5.99/mo`)** #1 and pre-selected by default ahead of **Yearly VIP (`$35.99/yr` w/ 7-day trial)**.
+    - Upgraded [`health-engine.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/health-engine.js) (`1,783` lines) + [`app.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/app.js) + [`classroom.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/classroom.js) into two distinct systems: **System 1** removes `0%` diamond revives (strict Game Over, pushing Monthly VIP first + outside-run XP Shop refill / free Mistake Vault) while adding alive-only Diamond Health Packs (`Undo Last Hit 10 💎`, `Medkit +50% 20 💎`); **System 2** carries `comboStreak` across lessons with the 5-stage pull-and-push heal curve (`0%` ➔ `+1–3%` ➔ `+3–11%` ➔ `~1x` mistake ➔ out-heal `1.6x–1.8x` at `25–39x` ➔ **`40x` full `100%` HP refill** + reset to `0x`), progressive `-3/-5/-8` drops `<25x`, Red Danger Zone warning + 3 Shield Stars (`15 💎` Star repair, 3rd miss resets to `0x`) from `25x`, Same-Day Per-Word cooldown & mastered/replay/free-mode anti-cheat, and `#lesson-combo-hud`.
+    - Built [`promo-engine.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/promo-engine.js) (`472` lines, **Priority 58**) + `#promo-hub-modal` & Profile `🎁 Pozovi & 💎` button (`SL-*` invite codes w/ `?ref=` `+25 💎` friend welcome bonus, 1/3/5/10-friend milestone ladder, daily `+10 💎` social share quest, and TikTok/Reels/Shorts creator bounty submission queue), and registered `#promo-hub-modal` swipe-dismiss in [`touch-haptics.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/touch-haptics.js).
+    - Cleaned legacy `"lifetime access codes"` note in `reminders.md` Priority 51 to `"Monthly VIP promo codes"` and added dedicated `Priority 57` & `Priority 58` sections.
+  - **Verification & Sync**: Bumped cache/scripts to `v37` (`41` scripts in [`index.html`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/index.html) & [`sw.js`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/sw.js)); synced all files byte-for-byte to `www/` and `android/app/src/main/assets/public/` (`54/54` parity match, `0` BOM, no Gradle build); passed Node `node -c` and full post-edit VM QA across Monthly #1 VIP order, Promo Hub anti-abuse locks, alive Health Packs vs `0%` strict KO, and full `0x→25x→3 Stars→40x` + anti-cheat tests.
+  - **Exact Next Step**: Play-test the full flow (Health Packs, `25x` Danger Zone warning, `0%` KO → Monthly VIP paywall, and Promo Hub) on your phone, then proceed to Privacy Policy & Google Play Store listing (`P20.2`) and Firebase/Billing hookup (`P20.3`/`P21.4`) before installing Java 17+ / Android SDK for `"RUN FINAL BUILD"`.
 
 
 

@@ -30,38 +30,38 @@
 
     const PLANS = [
         {
-            id: 'yearly',
-            nameSr: 'Godišnji VIP',
-            nameEn: 'Yearly VIP',
-            priceUsd: '$35.99',
-            periodSr: '/ god (~3.780 RSD)',
-            periodEn: '/ yr (~$2.99/mo)',
-            subSr: 'Samo ~315 RSD mesečno • 7 DANA BESPLATNO',
-            subEn: 'Only $2.99/mo • 7-DAY FREE TRIAL',
-            badgeSr: '🔥 NAJBOLJA PONUDA (-50%)',
-            badgeEn: '🔥 BEST VALUE (-50%)',
-            ctaSr: 'Započni 7 Dana Besplatno',
-            ctaEn: 'Start 7-Day Free Trial',
-            trialDays: 7
-        },
-        {
             id: 'monthly',
             nameSr: 'Mesečni VIP',
             nameEn: 'Monthly VIP',
             priceUsd: '$5.99',
             periodSr: '/ mes (~630 RSD)',
             periodEn: '/ month',
-            subSr: 'Fleksibilno • Otkaži ili pauziraj bilo kad',
-            subEn: 'Flexible • Cancel or pause anytime',
-            badgeSr: 'Standardni Plan',
-            badgeEn: 'Flexible Monthly',
-            ctaSr: 'Izaberi Mesečni Plan',
-            ctaEn: 'Choose Monthly VIP',
+            subSr: 'Najfleksibilnije • Puni pristup odmah • Otkaži bilo kad',
+            subEn: 'Full VIP Access • Flexible Monthly • Cancel Anytime',
+            badgeSr: '⭐ NAJPOPULARNIJE',
+            badgeEn: '⭐ MOST POPULAR',
+            ctaSr: 'Aktiviraj Mesečni VIP',
+            ctaEn: 'Start Monthly VIP',
             trialDays: 0
+        },
+        {
+            id: 'yearly',
+            nameSr: 'Godišnji VIP',
+            nameEn: 'Yearly VIP',
+            priceUsd: '$35.99',
+            periodSr: '/ god (~3.780 RSD)',
+            periodEn: '/ yr (~$2.99/mo)',
+            subSr: 'Ušteda -50% • 7 DANA BESPLATNO probno',
+            subEn: 'Save 50% vs Monthly • 7-DAY FREE TRIAL',
+            badgeSr: '🔥 UŠTEDA -50%',
+            badgeEn: '🔥 BEST VALUE (-50%)',
+            ctaSr: 'Započni 7 Dana Besplatno',
+            ctaEn: 'Start 7-Day Free Trial',
+            trialDays: 7
         }
     ];
 
-    let _selectedPlan = 'yearly';
+    let _selectedPlan = 'monthly';
     let _currentReason = 'general';
 
     const esc = (s) => String(s || '')
@@ -239,10 +239,10 @@
         },
 
         // Programmatic Entitlement Grant / Pause (Ready for RevenueCat / Play Billing Bridge)
-        grantSubscription: function (tier = 'yearly', status = 'active', durationDays = null, provider = 'play_billing') {
+        grantSubscription: function (tier = 'monthly', status = 'active', durationDays = null, provider = 'play_billing') {
             const now = Date.now();
-            const safeTier = tier === 'monthly' ? 'monthly' : 'yearly';
-            const defaultDays = safeTier === 'monthly' ? 30 : 365;
+            const safeTier = tier === 'yearly' ? 'yearly' : 'monthly';
+            const defaultDays = safeTier === 'yearly' ? 365 : 30;
             const days = Math.max(1, Number(durationDays !== null ? durationDays : defaultDays) || defaultDays);
             const data = {
                 tier: safeTier,
@@ -564,10 +564,10 @@
             const reasonCopy = {
                 hearts: {
                     icon: '💔',
-                    srTitle: 'Nestalo ti je energije (0% HP)!',
-                    srSub: 'Nove lekcije su pauzirane do sutra — uz VIP dobijaš ∞ energiju, ili dopuni 100% za 100 XP, ili vežbaj Greške besplatno!',
-                    enTitle: 'Out of Health (0% HP)!',
-                    enSub: 'New lessons are paused until tomorrow — VIP unlocks ∞ Health, or refill 100% for 100 XP, or practice Mistakes free!'
+                    srTitle: 'Game Over — 0% Health!',
+                    srSub: 'Nove lekcije su pauzirane do sutra — uz Mesečni VIP dobijaš ∞ energiju zauvek bez čekanja, ili vežbaj Greške besplatno!',
+                    enTitle: 'Game Over — 0% Health!',
+                    enSub: 'New lessons are paused until tomorrow — upgrade to Monthly VIP for ∞ Health with zero penalties, or practice Mistakes free!'
                 },
                 voice_tutor: {
                     icon: '🎙️',

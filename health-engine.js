@@ -1,15 +1,22 @@
 // [SHIELD_DAEMON: VALIDATED]
-// RPG Health, Variable Damage, Vignette Heartbeat, Game Over & Diamond Skins Engine (v34)
+// RPG Health Bar, Variable Damage, Dual-System Combo Streak & Shield Stars (v37)
 
 (function () {
     'use strict';
 
     const MAX_HP = 100;
-    const REVIVE_GEM_COST = 25;
-    const REVIVE_HP = 50;
+    const UNDO_HIT_GEM_COST = 10;
+    const MEDKIT_GEM_COST = 20;
+    const MEDKIT_HEAL_HP = 50;
     const FULL_REFILL_XP_COST = 100;
     const LOW_HP_THRESHOLD = 35;
     const CRITICAL_HP_THRESHOLD = 15;
+
+    // System 2: Cross-Lesson Combo Streak & 3 Shield Stars
+    const DANGER_STREAK_THRESHOLD = 25;
+    const MAX_STREAK_GOAL = 40;
+    const MAX_COMBO_STARS = 3;
+    const STAR_REPAIR_GEM_COST = 15;
 
     const HP_SKINS_CATALOG = [
         {
@@ -114,6 +121,7 @@
     let _lifecycleBound = false;
 
     const getState = () => (typeof window !== 'undefined' ? (window.appState || window.state || null) : null);
+    const getTodayKey = () => new Date().toISOString().split('T')[0];
 
     const isSrUI = () => {
         const st = getState();
@@ -135,13 +143,32 @@
         } catch (e) { /* non-fatal */ }
     };
 
+    const normalizeKeyText = (txt) => String(txt || '')
+        .toLowerCase()
+        .trim()
+        .replace(/\s+/g, ' ')
+        .slice(0, 64);
+
+    const getQuestionWordKey = (question) => {
+        if (!question || typeof question !== 'object') return 'q_generic';
+        if (question.wordId) return 'w_' + String(question.wordId);
+        if (Array.isArray(question.wordIds) && question.wordIds.length > 0) return 'ws_' + String(question.wordIds[0]);
+        if (question.targetLetter && question.targetLetter.upper) return 'alpha_' + String(question.targetLetter.upper);
+        return 'txt_' + normalizeKeyText(question.correct || question.q || 'item');
+    };
+
     const HealthEngine = {
         MAX_HP,
-        REVIVE_GEM_COST,
-        REVIVE_HP,
+        UNDO_HIT_GEM_COST,
+        MEDKIT_GEM_COST,
+        MEDKIT_HEAL_HP,
         FULL_REFILL_XP_COST,
         LOW_HP_THRESHOLD,
         CRITICAL_HP_THRESHOLD,
+        DANGER_STREAK_THRESHOLD,
+        MAX_STREAK_GOAL,
+        MAX_COMBO_STARS,
+        STAR_REPAIR_GEM_COST,
         SKINS: HP_SKINS_CATALOG,
 
         init: function () {
@@ -182,6 +209,42 @@
                 st.equippedHpSkin = 'rpg_emerald';
             }
 
+            if (typeof st.lastHitDamage !== 'number' || Number.isNaN(st.lastHitDamage) || st.lastHitDamage < 0) {
+                st.lastHitDamage = 0;
+            }
+            if (st.hp >= MAX_HP) st.lastHitDamage = 0;
+
+            // System 2 migration
+            if (typeof st.comboStreak !== 'number' || Number.isNaN(st.comboStreak) || st.comboStreak < 0) {
+                st.comboStreak = Math.max(0, Math.round(st.lessonCombo || 0));
+            } else {
+                st.comboStreak = Math.max(0, Math.min(MAX_STREAK_GOAL, Math.round(st.comboStreak)));
+            }
+            st.lessonCombo = st.comboStreak;
+
+            if (typeof st.comboDangerActive !== 'boolean') {
+                st.comboDangerActive = st.comboStreak >= DANGER_STREAK_THRESHOLD;
+            } else if (st.comboStreak >= DANGER_STREAK_THRESHOLD) {
+                st.comboDangerActive = true;
+            } else if (st.comboStreak === 0) {
+                st.comboDangerActive = false;
+            }
+
+            if (typeof st.comboStars !== 'number' || Number.isNaN(st.comboStars)) {
+                st.comboStars = MAX_COMBO_STARS;
+            } else {
+                st.comboStars = Math.max(0, Math.min(MAX_COMBO_STARS, Math.round(st.comboStars)));
+            }
+
+            if (typeof st.combo40Count !== 'number' || Number.isNaN(st.combo40Count)) {
+                st.combo40Count = 0;
+            }
+
+            const today = getTodayKey();
+            if (!st.comboHealedWordsToday || st.comboHealedWordsToday.date !== today || typeof st.comboHealedWordsToday.words !== 'object') {
+                st.comboHealedWordsToday = { date: today, words: {} };
+            }
+
             return st;
         },
 
@@ -203,6 +266,7 @@
             const clamped = Math.max(0, Math.min(MAX_HP, Math.round(Number(newHp) || 0)));
             st.hp = clamped;
             st.hearts = clamped <= 0 ? 0 : Math.max(1, Math.min(5, Math.ceil(clamped / 20)));
+            if (clamped >= MAX_HP) st.lastHitDamage = 0;
 
             if (clamped <= 0) {
                 this.stopHeartbeat();
@@ -230,8 +294,28 @@
             return false;
         },
 
-        getQuestionDamage: function (question, lessonModeOverride = null) {
-            if (this.isDamageImmune(lessonModeOverride)) return 0;
+        isReplayLesson: function (lessonModeOverride = null) {
+            const st = getState();
+            if (!st) return false;
+            if (st.isReplayLesson) return true;
+            const mode = lessonModeOverride || st.lessonMode || 'standard';
+            if (mode === 'alphabet' || st.currentSkillId === 'alphabet') {
+                if (typeof SkillTreeEngine !== 'undefined' && typeof SkillTreeEngine.getCrownLevel === 'function') {
+                    return SkillTreeEngine.getCrownLevel('alphabet') >= 1;
+                }
+            }
+            if (st.currentSkillId && st.currentSkillId !== 'classroom' && st.currentSkillId !== 'mistakes' && typeof SkillTreeEngine !== 'undefined' && typeof SkillTreeEngine.getCrownLevel === 'function') {
+                if (SkillTreeEngine.getCrownLevel(st.currentSkillId) >= 5) return true;
+            }
+            if (st.basicsWorkout && st.basicsWorkout.mode === 'standard' && st.basicsProgress && st.basicsProgress[st.basicsWorkout.stage]) {
+                const done = Number(st.basicsProgress[st.basicsWorkout.stage].completed || 0);
+                const endIdx = (Number(st.basicsWorkout.page || 0) + 1) * Number(st.basicsWorkout.batchSize || 10);
+                if (done >= endIdx) return true;
+            }
+            return false;
+        },
+
+        getRawQuestionDamage: function (question, lessonModeOverride = null) {
             const st = getState();
             const qType = (question && question.type) ? String(question.type) : 'multiple_choice';
 
@@ -241,6 +325,7 @@
                 qType === 'intro' ||
                 qType === 'alphabet_choice' ||
                 qType === 'alphabet_listen' ||
+                qType === 'alphabet_picture' ||
                 qType === 'match_pairs' ||
                 qType === 'picture_choice'
             ) {
@@ -257,6 +342,8 @@
             } else if (
                 qType === 'fill_blank' ||
                 qType === 'grammar_cloze' ||
+                qType === 'word_order' ||
+                qType === 'drag_punctuation' ||
                 qType === 'sentence_builder' ||
                 qType === 'punctuation_fix' ||
                 qType === 'roleplay_reply'
@@ -283,6 +370,212 @@
             return Math.max(10, Math.min(30, baseDmg));
         },
 
+        getQuestionDamage: function (question, lessonModeOverride = null) {
+            if (this.isDamageImmune(lessonModeOverride)) return 0;
+            return this.getRawQuestionDamage(question, lessonModeOverride);
+        },
+
+        // --- SYSTEM 2: 5-STAGE PULL-AND-PUSH HEALING CURVE ---
+        getComboStageMeta: function (streakOverride = null) {
+            const st = this.ensureStateMigration();
+            const streak = (typeof streakOverride === 'number') ? streakOverride : (st ? st.comboStreak : 0);
+            const sr = isSrUI();
+
+            if (streak <= 2) {
+                return { stage: 0, label: sr ? 'Zagrevanje (0% lečenja)' : 'Warm-up (0% heal)', inDanger: false };
+            }
+            if (streak <= 7) {
+                return { stage: 1, label: sr ? 'Slab oporavak (+1–3%)' : 'Tiny trickle (+1–3%)', inDanger: false };
+            }
+            if (streak <= 15) {
+                return { stage: 2, label: sr ? 'Vidljiv povratak (+3–11%)' : 'Recovery climb (+3–11%)', inDanger: false };
+            }
+            if (streak <= 24) {
+                return { stage: 3, label: sr ? 'Ravnoteža (1 tačno ≈ 1 greška)' : 'Tug-of-war (1 right ≈ 1 miss)', inDanger: false };
+            }
+            return { stage: 4, label: sr ? '🔥 DANGER ZONA (Leči do 2 greške!)' : '🔥 DANGER ZONE (Out-heals 2 misses!)', inDanger: true };
+        },
+
+        computeHealAmount: function (question, streakNum, lessonModeOverride = null) {
+            if (streakNum <= 2) return 0;
+            const dmg = this.getRawQuestionDamage(question, lessonModeOverride);
+
+            // Stage 1 (3x–7x): Tiny trickle (clearly much smaller than 10%–30% mistake damage)
+            if (streakNum <= 7) {
+                if (dmg <= 10) return 1;
+                if (dmg <= 15) return 1;
+                if (dmg <= 20) return 2;
+                return 3;
+            }
+            // Stage 2 (8x–15x): Noticeable climb, still below mistake damage
+            if (streakNum <= 15) {
+                if (dmg <= 10) return 3;
+                if (dmg <= 15) return 5;
+                if (dmg <= 20) return 8;
+                if (dmg <= 25) return 10;
+                return 11;
+            }
+            // Stage 3 (16x–24x): True tug-of-war — 1 right answer roughly matches 1 mistake on this question
+            if (streakNum <= 24) {
+                if (dmg <= 10) return 9;
+                if (dmg <= 15) return 15;
+                if (dmg <= 20) return 20;
+                if (dmg <= 25) return 24;
+                return 28;
+            }
+            // Stage 4 (25x–39x): Hot Streak Override — out-heals 1.6x–1.8x mistakes!
+            if (dmg <= 10) return 16;
+            if (dmg <= 15) return 26;
+            if (dmg <= 20) return 35;
+            if (dmg <= 25) return 42;
+            return 46;
+        },
+
+        applyRightAnswerCombo: function (question, lessonModeOverride = null) {
+            const st = this.ensureStateMigration();
+            if (!st) return { combo: 0, healPct: 0, enteredDanger: false, milestone40: false, blockedReason: null };
+
+            // Block pre-charging combo or healing inside free/completed/dead modes
+            if (st.hp <= 0) {
+                return { combo: st.comboStreak, healPct: 0, enteredDanger: false, milestone40: false, blockedReason: 'dead' };
+            }
+            if (this.isDamageImmune(lessonModeOverride)) {
+                return { combo: st.comboStreak, healPct: 0, enteredDanger: false, milestone40: false, blockedReason: 'immune' };
+            }
+            if (this.isReplayLesson(lessonModeOverride)) {
+                this.triggerWinFlash(1, 0);
+                return { combo: st.comboStreak, healPct: 0, enteredDanger: false, milestone40: false, blockedReason: 'replay' };
+            }
+
+            const prevStreak = st.comboStreak;
+            const nextStreak = prevStreak + 1;
+            st.comboStreak = nextStreak;
+            st.lessonCombo = nextStreak;
+
+            const enteredDanger = !st.comboDangerActive && nextStreak >= DANGER_STREAK_THRESHOLD;
+            if (enteredDanger) {
+                st.comboDangerActive = true;
+                st.comboStars = MAX_COMBO_STARS;
+            }
+
+            // 40x Milestone: Full 100% HP Refill + cycle cleanly back to 0x!
+            if (nextStreak >= MAX_STREAK_GOAL) {
+                const prevHp = st.hp;
+                const healPct = Math.max(0, MAX_HP - prevHp);
+                st.combo40Count = (st.combo40Count || 0) + 1;
+                st.comboStreak = 0;
+                st.lessonCombo = 0;
+                st.comboDangerActive = false;
+                st.comboStars = MAX_COMBO_STARS;
+                this.setHp(MAX_HP);
+                this.triggerWinFlash('milestone40', healPct);
+                if (typeof window !== 'undefined' && window.app) {
+                    if (typeof window.app.fireConfetti === 'function') window.app.fireConfetti();
+                    if (typeof window.app.showToast === 'function') {
+                        const sr = isSrUI();
+                        window.app.showToast(
+                            sr ? '🏆 40x SERIJA! Pun 100% Health Refill osvojen!' : '🏆 40x STREAK! Full 100% Health Refill!',
+                            'success'
+                        );
+                    }
+                }
+                saveAppState();
+                this.syncAllUI();
+                return { combo: 40, healPct, enteredDanger: false, milestone40: true, blockedReason: null };
+            }
+
+            // Anti-Cheat: Same-day per-word cooldown check
+            const wordKey = getQuestionWordKey(question);
+            const onCooldown = Boolean(st.comboHealedWordsToday && st.comboHealedWordsToday.words && st.comboHealedWordsToday.words[wordKey]);
+            let plannedHeal = onCooldown ? 0 : this.computeHealAmount(question, nextStreak, lessonModeOverride);
+
+            let actualHealed = 0;
+            if (plannedHeal > 0 && st.hp < MAX_HP) {
+                const beforeHp = st.hp;
+                const afterHp = this.setHp(Math.min(MAX_HP, beforeHp + plannedHeal), { skipSave: true });
+                actualHealed = Math.max(0, afterHp - beforeHp);
+                if (actualHealed > 0) {
+                    st.comboHealedWordsToday.words[wordKey] = true;
+                }
+            } else if (plannedHeal > 0 && st.hp >= MAX_HP && !onCooldown) {
+                // Even if full HP, mark word so repeated cycling right next to damage can't double-dip immediately
+                st.comboHealedWordsToday.words[wordKey] = true;
+            }
+
+            if (enteredDanger) {
+                this.triggerDangerWarning(nextStreak);
+            } else {
+                this.triggerWinFlash(nextStreak, actualHealed, onCooldown);
+            }
+
+            saveAppState();
+            this.syncAllUI();
+            return {
+                combo: nextStreak,
+                healPct: actualHealed,
+                enteredDanger,
+                milestone40: false,
+                blockedReason: onCooldown ? 'cooldown' : null
+            };
+        },
+
+        repairComboStarWithGems: function () {
+            const st = this.ensureStateMigration();
+            if (!st) return false;
+            const sr = isSrUI();
+
+            if (st.hp <= 0) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? 'Na 0% HP nema kupovine zvezdica.' : 'Cannot buy shield stars at 0% HP.', 'error');
+                }
+                return false;
+            }
+            if (!st.comboDangerActive) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? 'Zvezdice su aktivne tek od 25x Danger Zone!' : 'Shield stars activate at 25x Danger Zone!', 'info');
+                }
+                return false;
+            }
+            if (st.comboStars >= MAX_COMBO_STARS) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? 'Već imaš sve 3 zvezdice!' : 'All 3 shield stars are already full!', 'info');
+                }
+                return false;
+            }
+
+            const gems = (window.LeagueEngine && typeof window.LeagueEngine.getUserGems === 'function')
+                ? window.LeagueEngine.getUserGems()
+                : Number(st.gems || 0);
+            if (gems < STAR_REPAIR_GEM_COST) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? `Treba ti ${STAR_REPAIR_GEM_COST} 💎 za opravku zvezdice.` : `Need ${STAR_REPAIR_GEM_COST} 💎 to repair a star.`, 'error');
+                }
+                return false;
+            }
+
+            if (window.LeagueEngine && typeof window.LeagueEngine.spendGems === 'function') {
+                if (!window.LeagueEngine.spendGems(STAR_REPAIR_GEM_COST, sr ? 'Opravka Combo Zvezdice' : 'Repair Combo Shield Star')) return false;
+            } else {
+                st.gems = Math.max(0, Number(st.gems || 0) - STAR_REPAIR_GEM_COST);
+            }
+
+            st.comboStars = Math.min(MAX_COMBO_STARS, st.comboStars + 1);
+            saveAppState();
+            this.syncAllUI();
+
+            if (window.app) {
+                if (window.app.playSound) window.app.playSound('correct');
+                if (window.app.showToast) {
+                    window.app.showToast(
+                        sr ? `⭐ Zvezdica vraćena (${st.comboStars}/3)! Čuvaj ${st.comboStreak}x seriju!` : `⭐ Shield Star restored (${st.comboStars}/3)!`,
+                        'success'
+                    );
+                }
+            }
+            return true;
+        },
+
+        // --- SKINS & VISUAL RENDERING ---
         getEquippedSkin: function () {
             const st = this.ensureStateMigration();
             const skinId = (st && st.equippedHpSkin) ? st.equippedHpSkin : 'rpg_emerald';
@@ -309,6 +602,19 @@
                 return `${count}/5`;
             }
             return `${hp}%`;
+        },
+
+        renderStarsInline: function (stars, dangerActive, isVip) {
+            if (isVip) return '👑 ♾️';
+            let out = '';
+            for (let i = 0; i < MAX_COMBO_STARS; i++) {
+                if (i < stars) {
+                    out += dangerActive ? '🌟' : '⭐';
+                } else {
+                    out += '☆';
+                }
+            }
+            return out;
         },
 
         renderHeaderUI: function () {
@@ -347,6 +653,60 @@
                     }
                 }
             }
+        },
+
+        renderLessonComboHud: function () {
+            const hud = document.getElementById('lesson-combo-hud');
+            if (!hud) return;
+
+            const st = this.ensureStateMigration();
+            if (!st) return;
+            const sr = isSrUI();
+            const isVip = this.hasVipImmunity();
+            const immune = this.isDamageImmune();
+            const isReplay = this.isReplayLesson();
+            const streak = st.comboStreak || 0;
+            const stars = st.comboStars ?? 3;
+            const danger = Boolean(st.comboDangerActive);
+            const meta = this.getComboStageMeta(streak);
+
+            if (isVip || immune) {
+                hud.innerHTML = `
+                    <div class="px-3 py-1 rounded-xl bg-amber-500/10 border border-amber-500/25 flex items-center justify-between text-[11px] font-black text-amber-500">
+                        <span>${isVip ? '👑 VIP Beskonačan Štit' : (sr ? '🛡️ Slobodna vežba (0% štete)' : '🛡️ Safe practice (0% dmg)')}</span>
+                        <span>0% / ∞</span>
+                    </div>`;
+                return;
+            }
+
+            const q = (typeof window !== 'undefined' && window.app && typeof window.app.getActiveQuestion === 'function')
+                ? window.app.getActiveQuestion()
+                : null;
+            const nextHealPreview = (!isReplay && st.hp > 0)
+                ? this.computeHealAmount(q, streak + 1, st.lessonMode)
+                : 0;
+            const healBadge = isReplay
+                ? (sr ? 'Ponavljanje (0% heal)' : 'Replay (0% heal)')
+                : (nextHealPreview > 0 ? `+${nextHealPreview}% heal` : '0% heal');
+
+            const badgeBorder = danger
+                ? 'bg-red-500/15 border-red-500/60 text-red-500 dark:text-red-300'
+                : (streak >= 8
+                    ? 'bg-emerald-500/10 border-emerald-500/35 text-emerald-600 dark:text-emerald-300'
+                    : 'bg-slate-100 dark:bg-slate-800/80 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300');
+
+            hud.innerHTML = `
+                <button type="button" onclick="HealthEngine.openHealthModal()"
+                    class="w-full px-3 py-1.5 rounded-xl border ${badgeBorder} flex items-center justify-between gap-2 text-[11px] font-black cursor-pointer active:scale-[0.99] transition-all">
+                    <span class="flex items-center gap-1.5 truncate">
+                        <span>${danger ? '🚨' : (streak >= 3 ? '🔥' : '⚡')}</span>
+                        <span>${streak}/${MAX_STREAK_GOAL}x</span>
+                        <span class="opacity-80 text-[10px]">• ${escapeHtml(healBadge)}</span>
+                    </span>
+                    <span class="shrink-0 tracking-wider" title="${escapeHtml(meta.label)}">
+                        ${this.renderStarsInline(stars, danger, false)}
+                    </span>
+                </button>`;
         },
 
         renderBarInnerHtml: function (hp, skin, isVip, compact = false) {
@@ -425,13 +785,20 @@
             const skin = this.getEquippedSkin();
             const hp = this.getHp();
             const sr = isSrUI();
+            const streak = st.comboStreak || 0;
+            const stars = st.comboStars ?? 3;
+            const danger = Boolean(st.comboDangerActive);
 
             container.innerHTML = `
-                <div class="w-full max-w-xs bg-white dark:bg-slate-800/90 border-2 ${hp <= LOW_HP_THRESHOLD && !isVip ? 'border-red-400/70 dark:border-red-500/60' : 'border-slate-200 dark:border-slate-700/80'} rounded-2xl p-3 shadow-sm">
+                <div class="w-full max-w-xs bg-white dark:bg-slate-800/90 border-2 ${hp <= LOW_HP_THRESHOLD && !isVip ? 'border-red-400/70 dark:border-red-500/60' : 'border-slate-200 dark:border-slate-700/80'} rounded-2xl p-3 shadow-sm space-y-2">
                     ${this.renderBarInnerHtml(hp, skin, isVip, true)}
-                    <div class="flex items-center justify-between mt-2 pt-1.5 border-t border-slate-100 dark:border-slate-700/60 gap-2">
+                    <div class="flex items-center justify-between text-[11px] font-black px-2.5 py-1.5 rounded-xl ${danger ? 'bg-red-500/15 text-red-500 border border-red-500/30' : 'bg-slate-100 dark:bg-slate-900/70 text-slate-600 dark:text-slate-300'}">
+                        <span>${danger ? '🚨 Danger' : '🔥 Combo'}: <strong>${streak}/${MAX_STREAK_GOAL}x</strong></span>
+                        <span>${this.renderStarsInline(stars, danger, isVip)}</span>
+                    </div>
+                    <div class="flex items-center justify-between pt-1 border-t border-slate-100 dark:border-slate-700/60 gap-2">
                         <button type="button" onclick="HealthEngine.openHealthModal()" class="text-[11px] font-black text-blue-600 dark:text-blue-400 hover:underline cursor-pointer">
-                            ${hp < MAX_HP && !isVip ? (sr ? '⚡ Dopuni HP' : '⚡ Refill HP') : (sr ? '🩺 Detalji' : '🩺 Details')}
+                            ${hp < MAX_HP && !isVip ? (sr ? '⚡ Health Paketi' : '⚡ Health Packs') : (sr ? '🩺 Detalji' : '🩺 Details')}
                         </button>
                         <button type="button" onclick="HealthEngine.openHealthSkinsLocker()" class="text-[11px] font-black text-cyan-600 dark:text-cyan-400 hover:underline flex items-center gap-1 cursor-pointer">
                             <span>💎</span>
@@ -445,6 +812,7 @@
         syncAllUI: function () {
             this.renderHeaderUI();
             this.renderProfileBar();
+            this.renderLessonComboHud();
             const modal = document.getElementById('hp-hub-modal');
             if (modal && !modal.classList.contains('hidden')) {
                 this.renderHealthModal();
@@ -456,6 +824,7 @@
 
         onQuestionShown: function (question, lessonModeOverride = null) {
             this.renderDamagePill(question, lessonModeOverride);
+            this.renderLessonComboHud();
             this.updateVignette();
         },
 
@@ -522,17 +891,57 @@
 
         applyWrongAnswerDamage: function (question, lessonModeOverride = null) {
             const st = this.ensureStateMigration();
-            if (!st) return { damage: 0, newHp: 100, isGameOver: false };
+            if (!st) return { damage: 0, newHp: 100, isGameOver: false, starBroken: false, shatteredToZero: false };
 
             const dmg = this.getQuestionDamage(question, lessonModeOverride);
             if (dmg <= 0) {
-                return { damage: 0, newHp: st.hp, isGameOver: false };
+                return { damage: 0, newHp: st.hp, isGameOver: false, starBroken: false, shatteredToZero: false };
             }
 
             _lastDamageDealt = dmg;
+            st.lastHitDamage = dmg;
             const prevHp = st.hp;
-            const newHp = this.setHp(prevHp - dmg);
+            const newHp = this.setHp(prevHp - dmg, { skipSave: true });
 
+            // System 2: Progressive setback (<25x) vs 3-Star Shield Rule (>=25x Danger Zone)
+            let starBroken = false;
+            let shatteredToZero = false;
+            const sr = isSrUI();
+
+            if (st.comboDangerActive) {
+                starBroken = true;
+                st.comboStars = Math.max(0, (st.comboStars ?? MAX_COMBO_STARS) - 1);
+                if (st.comboStars <= 0) {
+                    shatteredToZero = true;
+                    st.comboStreak = 0;
+                    st.lessonCombo = 0;
+                    st.comboDangerActive = false;
+                    st.comboStars = MAX_COMBO_STARS;
+                    if (newHp > 0 && window.app && typeof window.app.showToast === 'function') {
+                        window.app.showToast(
+                            sr ? '💥 Sve 3 zvezdice pukle! Combo vraćen na 0x!' : '💥 All 3 Shield Stars shattered! Streak reset to 0x!',
+                            'error'
+                        );
+                    }
+                } else {
+                    st.comboStreak = Math.max(DANGER_STREAK_THRESHOLD, st.comboStreak - 2);
+                    st.lessonCombo = st.comboStreak;
+                    if (newHp > 0 && window.app && typeof window.app.showToast === 'function') {
+                        window.app.showToast(
+                            sr ? `💔 Zvezdica slomljena! Ostalo: ${st.comboStars}/3` : `💔 Shield Star broken! Left: ${st.comboStars}/3`,
+                            'warning'
+                        );
+                    }
+                }
+            } else {
+                const stepDrop = dmg <= 10 ? 3 : (dmg <= 20 ? 5 : 8);
+                st.comboStreak = Math.max(0, st.comboStreak - stepDrop);
+                st.lessonCombo = st.comboStreak;
+            }
+
+            saveAppState();
+            this.syncAllUI();
+            this.updateVignette();
             this.triggerHitFlash(dmg, newHp <= 0);
 
             if (newHp <= 0) {
@@ -542,10 +951,10 @@
                     _gameOverTimer = null;
                     this.openGameOver(dmg);
                 }, 420);
-                return { damage: dmg, newHp: 0, isGameOver: true };
+                return { damage: dmg, newHp: 0, isGameOver: true, starBroken, shatteredToZero };
             }
 
-            return { damage: dmg, newHp, isGameOver: false };
+            return { damage: dmg, newHp, isGameOver: false, starBroken, shatteredToZero };
         },
 
         triggerHitFlash: function (dmg = 15, isLethal = false) {
@@ -554,7 +963,7 @@
             const flashEl = document.getElementById('hp-hit-flash');
             if (flashEl) {
                 flashEl.classList.remove('hp-hit-active', 'hp-hit-heavy');
-                void flashEl.offsetWidth; // Force reflow so rapid consecutive hits replay animation cleanly
+                void flashEl.offsetWidth;
                 flashEl.classList.add('hp-hit-active');
                 if (dmg >= 25 || isLethal) flashEl.classList.add('hp-hit-heavy');
                 if (_hitFlashTimer) clearTimeout(_hitFlashTimer);
@@ -573,12 +982,32 @@
             }
         },
 
-        triggerWinFlash: function (comboOrMode = 1) {
+        triggerDangerWarning: function (streak = 25) {
+            if (typeof document === 'undefined') return;
+            this.triggerHitFlash(20, false);
+            const pillEl = document.getElementById('hp-combo-pill');
+            if (pillEl) {
+                const sr = isSrUI();
+                pillEl.textContent = sr
+                    ? `🚨 DANGER ZONA (${streak}x)! 3 Zvezdice Aktivne!`
+                    : `🚨 DANGER ZONE (${streak}x)! 3 Stars Active!`;
+                pillEl.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-[196] pointer-events-none px-4 py-1.5 rounded-full bg-gradient-to-r from-red-600 to-orange-500 text-white font-black text-xs shadow-lg border border-red-200/80 tracking-wide hp-combo-pop';
+                if (_comboPillTimer) clearTimeout(_comboPillTimer);
+                _comboPillTimer = setTimeout(() => {
+                    pillEl.classList.add('hidden');
+                    pillEl.classList.remove('hp-combo-pop');
+                    _comboPillTimer = null;
+                }, 1500);
+            }
+        },
+
+        triggerWinFlash: function (comboOrMode = 1, healPct = 0, onCooldown = false) {
             if (typeof document === 'undefined') return;
             const winEl = document.getElementById('hp-win-flash');
             const comboNum = (typeof comboOrMode === 'number') ? comboOrMode : 0;
             const isHeal = comboOrMode === 'heal';
-            const isBoosted = isHeal || comboNum >= 3;
+            const isMilestone40 = comboOrMode === 'milestone40';
+            const isBoosted = isHeal || isMilestone40 || comboNum >= 3;
 
             if (winEl) {
                 winEl.classList.remove('hp-win-active', 'hp-win-combo');
@@ -592,23 +1021,28 @@
             }
 
             const pillEl = document.getElementById('hp-combo-pill');
-            if (pillEl && (isHeal || comboNum >= 3)) {
+            if (pillEl && (isHeal || isMilestone40 || comboNum >= 3)) {
                 const sr = isSrUI();
-                const label = isHeal
-                    ? (sr ? '💚 Zdravlje Dopunjeno!' : '💚 Health Restored!')
-                    : (comboNum >= 5
-                        ? `⚡ ${comboNum}x ${sr ? 'SERIJA!' : 'STREAK!'}`
-                        : `🔥 ${comboNum}x ${sr ? 'Combo!' : 'Combo!'}`);
+                let label = '';
+                if (isMilestone40) {
+                    label = sr ? '🏆 40x! +100% REFILL!' : '🏆 40x! 100% REFILL!';
+                } else if (isHeal) {
+                    label = sr ? '💚 Health Paket Iskorišćen!' : '💚 Health Restored!';
+                } else {
+                    const healTxt = healPct > 0
+                        ? ` • +${healPct}% ❤️`
+                        : (onCooldown ? (sr ? ' • Već lečeno danas' : ' • Cooldown') : '');
+                    const prefix = comboNum >= DANGER_STREAK_THRESHOLD ? '🚨' : (comboNum >= 5 ? '⚡' : '🔥');
+                    label = `${prefix} ${comboNum}x${healTxt}`;
+                }
+                pillEl.className = 'fixed top-16 left-1/2 -translate-x-1/2 z-[196] pointer-events-none px-3.5 py-1.5 rounded-full bg-gradient-to-r from-emerald-500 to-green-500 text-white font-black text-xs shadow-lg shadow-emerald-500/40 border border-emerald-200/70 tracking-wide hp-combo-pop';
                 pillEl.textContent = label;
-                pillEl.classList.remove('hidden', 'hp-combo-pop');
-                void pillEl.offsetWidth;
-                pillEl.classList.add('hp-combo-pop');
                 if (_comboPillTimer) clearTimeout(_comboPillTimer);
                 _comboPillTimer = setTimeout(() => {
                     pillEl.classList.add('hidden');
                     pillEl.classList.remove('hp-combo-pop');
                     _comboPillTimer = null;
-                }, 950);
+                }, 980);
             }
         },
 
@@ -718,10 +1152,8 @@
                 : (hpOverride === true ? 10 : this.getHp());
             liveHp = Math.max(1, Math.min(LOW_HP_THRESHOLD, Math.round(liveHp)));
             const isCritical = liveHp <= CRITICAL_HP_THRESHOLD;
-            // Smooth 0.0 -> 1.0 intensity scale as HP drops from 35% toward 1%
             const urgency = Math.max(0, Math.min(1, (LOW_HP_THRESHOLD - liveHp) / Math.max(1, LOW_HP_THRESHOLD - 1)));
 
-            // 1. Visual edge lub-dub pulse
             if (typeof document !== 'undefined') {
                 const overlay = document.getElementById('hp-vignette-overlay');
                 if (overlay && overlay.classList.contains('hp-vignette-active')) {
@@ -734,7 +1166,6 @@
                 }
             }
 
-            // 2. Heartbeat SFX coupled strictly to existing Profile Sound (sfx) slider, getting progressively louder as HP falls
             const st = getState();
             const sfxVol = (st && st.settings && st.settings.volume && typeof st.settings.volume.sfx === 'number')
                 ? st.settings.volume.sfx
@@ -752,14 +1183,12 @@
                             ctx.resume().catch(() => {});
                         }
                         const now = ctx.currentTime;
-                        // Scales loudly from 0.44 at 35% HP up to 0.98 near 1% HP, multiplied by user Sound slider
                         const basePeak = 0.44 + (urgency * 0.54);
                         const peakGain = Math.min(0.98, Math.max(0.05, sfxVol * basePeak));
 
                         const scheduleThump = (offsetSec, bodyFreqStart, bodyFreqEnd, punchFreqStart, gainMult) => {
                             const thumpGain = Math.min(0.98, peakGain * gainMult);
 
-                            // Warm chest body (triangle adds low-mid overtones so mobile speakers hit audibly)
                             const bodyOsc = ctx.createOscillator();
                             const bodyGain = ctx.createGain();
                             bodyOsc.type = 'triangle';
@@ -775,7 +1204,6 @@
                             bodyOsc.start(now + offsetSec);
                             bodyOsc.stop(now + offsetSec + 0.17);
 
-                            // Crisp valve punch layer for unmistakable lub-dub clarity
                             const punchOsc = ctx.createOscillator();
                             const punchGain = ctx.createGain();
                             punchOsc.type = 'sine';
@@ -792,7 +1220,6 @@
                             punchOsc.stop(now + offsetSec + 0.08);
                         };
 
-                        // Realistic progressive "lub-dub" double beat
                         const dubDelay = 0.175 - (urgency * 0.03);
                         scheduleThump(0, 86 + (urgency * 18), 44, 150 + (urgency * 28), 1.0);
                         scheduleThump(dubDelay, 76 + (urgency * 14), 38, 130 + (urgency * 22), 0.78);
@@ -800,7 +1227,6 @@
                 } catch (e) { /* AudioContext not unlocked yet */ }
             }
 
-            // 3. Gentle haptic pulse coupled strictly to existing Profile Vibration toggle
             try {
                 if (
                     typeof window !== 'undefined' &&
@@ -816,7 +1242,7 @@
             } catch (e) { /* non-fatal */ }
         },
 
-        // --- CLICKABLE HEADER HEALTH BAR MODAL ---
+        // --- CLICKABLE HEADER HEALTH & COMBO MODAL ---
         openHealthModal: function () {
             const modal = document.getElementById('hp-hub-modal');
             if (!modal) return;
@@ -849,48 +1275,98 @@
                 : Number(st ? st.gems : 0);
             const isVip = this.hasVipImmunity();
             const skin = this.getEquippedSkin();
+            const lastHit = Number(st ? st.lastHitDamage : 0);
+            const isAliveHurt = !isVip && hp > 0 && hp < MAX_HP;
+            const canUndoHit = isAliveHurt && lastHit > 0 && gems >= UNDO_HIT_GEM_COST;
+            const canMedkit = isAliveHurt && gems >= MEDKIT_GEM_COST;
             const canXpRefill = !isVip && hp < MAX_HP && xp >= FULL_REFILL_XP_COST;
-            const isLessonOpen = this.isLessonViewActive();
+
+            const streak = st ? st.comboStreak : 0;
+            const stars = st ? st.comboStars : 3;
+            const danger = Boolean(st && st.comboDangerActive);
+            const meta = this.getComboStageMeta(streak);
+            const canRepairStar = !isVip && hp > 0 && danger && stars < MAX_COMBO_STARS && gems >= STAR_REPAIR_GEM_COST;
 
             content.innerHTML = `
-                <div class="space-y-4">
+                <div class="space-y-3.5 max-h-[80vh] overflow-y-auto pr-0.5">
                     <div class="flex items-center gap-3">
                         <div class="w-12 h-12 rounded-2xl bg-gradient-to-br from-rose-500 to-red-600 text-white flex items-center justify-center text-2xl shadow-lg shadow-red-500/30">
                             ${isVip ? '👑' : (skin.headerIcon || '❤️')}
                         </div>
                         <div class="min-w-0">
-                            <h3 class="font-black text-base text-slate-900 dark:text-white leading-tight">${sr ? 'Tvoj Health Status' : 'Your Health Bar'}</h3>
+                            <h3 class="font-black text-base text-slate-900 dark:text-white leading-tight">${sr ? 'Health & Combo Štit' : 'Health & Combo Shield'}</h3>
                             <p class="text-[11px] font-bold text-slate-500 dark:text-slate-400">
                                 ${isVip
-                                    ? (sr ? 'VIP aktivan — beskonačna energija bez kazne.' : 'VIP active — zero mistake penalties.')
-                                    : (sr ? 'Svako pitanje nosi različitu štetu (-10% do -30%).' : 'Questions deal -10% to -30% damage depending on difficulty.')}
+                                    ? (sr ? 'VIP aktivan — ∞ energija bez štete.' : 'VIP active — zero damage.')
+                                    : (hp <= 0
+                                        ? (sr ? '0% — Game Over! Na nuli nema oživljavanja dijamantima.' : '0% — Game Over! No diamond revives at 0%.')
+                                        : (sr ? 'Leči se paketima dok si živ, ili nizom do 40x!' : 'Heal with Packs while alive, or climb to 40x!'))}
                             </p>
                         </div>
                     </div>
 
-                    <div class="bg-slate-50 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 rounded-2xl p-3.5">
+                    <!-- System 1: Health Bar -->
+                    <div class="bg-slate-50 dark:bg-slate-800/80 border-2 border-slate-200 dark:border-slate-700 rounded-2xl p-3">
                         ${this.renderBarInnerHtml(hp, skin, isVip, false)}
-                        <div class="mt-2.5 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
+                        <div class="mt-2 flex items-center justify-between text-[11px] font-bold text-slate-500 dark:text-slate-400">
                             <span>⚡ ${xp} XP</span>
                             <span>💎 ${gems} ${sr ? 'Dijamanata' : 'Diamonds'}</span>
                         </div>
                     </div>
 
+                    <!-- System 2: Combo Streak & 3 Shield Stars -->
+                    ${!isVip ? `
+                        <div class="rounded-2xl p-3 border-2 ${danger ? 'bg-red-500/10 border-red-500/50' : 'bg-slate-50 dark:bg-slate-800/60 border-slate-200 dark:border-slate-700'} space-y-2">
+                            <div class="flex items-center justify-between text-xs font-black">
+                                <span class="${danger ? 'text-red-500' : 'text-slate-700 dark:text-slate-200'}">
+                                    ${danger ? '🚨' : '🔥'} ${sr ? 'Combo Niz' : 'Combo Streak'}: ${streak} / ${MAX_STREAK_GOAL}x
+                                </span>
+                                <span class="text-sm tracking-wider">${this.renderStarsInline(stars, danger, false)}</span>
+                            </div>
+                            <div class="w-full h-2 rounded-full bg-slate-200 dark:bg-slate-900 overflow-hidden">
+                                <div class="h-full transition-all duration-300 ${danger ? 'bg-gradient-to-r from-orange-500 to-red-500' : 'bg-gradient-to-r from-emerald-500 to-cyan-500'}" style="width: ${Math.min(100, Math.round((streak / MAX_STREAK_GOAL) * 100))}%"></div>
+                            </div>
+                            <div class="flex items-center justify-between gap-2 text-[10px] font-bold text-slate-500 dark:text-slate-400">
+                                <span>${escapeHtml(meta.label)}</span>
+                                <span>${danger ? (sr ? '3 greške = 0x' : '3 misses = 0x') : (sr ? 'Od 25x idu Zvezdice' : 'Stars arm at 25x')}</span>
+                            </div>
+                            ${danger && stars < MAX_COMBO_STARS && hp > 0 ? `
+                                <button type="button" onclick="HealthEngine.repairComboStarWithGems()"
+                                    ${canRepairStar ? '' : 'disabled'}
+                                    class="w-full py-2 px-3 rounded-xl font-black text-xs flex items-center justify-between transition-all active:scale-95 ${canRepairStar ? 'bg-amber-500 hover:bg-amber-400 text-slate-950 shadow-sm cursor-pointer' : 'bg-slate-200 dark:bg-slate-700 text-slate-400 cursor-not-allowed'}">
+                                    <span>⭐ ${sr ? 'Opravi Combo Zvezdicu (+1 ⭐)' : 'Repair Shield Star (+1 ⭐)'}</span>
+                                    <span>${STAR_REPAIR_GEM_COST} 💎</span>
+                                </button>
+                            ` : ''}
+                        </div>
+                    ` : ''}
+
+                    <!-- Actions -->
                     <div class="space-y-2">
-                        ${!isVip && hp < MAX_HP ? `
-                            <button type="button" onclick="HealthEngine.fullRefillWithXp(false)"
-                                ${canXpRefill ? '' : 'disabled'}
-                                class="w-full py-3 px-4 rounded-2xl font-black text-xs flex items-center justify-between transition-all active:scale-95 ${canXpRefill ? 'bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow-md cursor-pointer' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'}">
-                                <span>🔋 ${sr ? 'Puna Dopuna (100% HP)' : 'Full Refill (100% HP)'}</span>
-                                <span class="px-2 py-0.5 rounded-lg ${canXpRefill ? 'bg-black/20' : 'bg-slate-300 dark:bg-slate-700'}">100 XP</span>
+                        ${isAliveHurt && lastHit > 0 ? `
+                            <button type="button" onclick="HealthEngine.undoLastHitWithGems()"
+                                ${canUndoHit ? '' : 'disabled'}
+                                class="w-full py-2.5 px-4 rounded-2xl font-black text-xs flex items-center justify-between transition-all active:scale-95 ${canUndoHit ? 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-md cursor-pointer' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'}">
+                                <span>🩹 ${sr ? `Vrati Zadnji Udarac (+${Math.min(MAX_HP - hp, lastHit)}% HP)` : `Undo Last Hit (+${Math.min(MAX_HP - hp, lastHit)}% HP)`}</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-black/20">${UNDO_HIT_GEM_COST} 💎</span>
                             </button>
                         ` : ''}
 
-                        ${!isVip && isLessonOpen && hp < MAX_HP ? `
-                            <button type="button" onclick="HealthEngine.clutchReviveWithGems()"
-                                class="w-full py-3 px-4 rounded-2xl font-black text-xs flex items-center justify-between bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-md active:scale-95 transition-all cursor-pointer">
-                                <span>⚡ ${sr ? 'Hitni Oporavak (+50% HP)' : 'Quick Heal (+50% HP)'}</span>
-                                <span class="px-2 py-0.5 rounded-lg bg-black/20">25 💎</span>
+                        ${isAliveHurt ? `
+                            <button type="button" onclick="HealthEngine.useMedkitWithGems()"
+                                ${canMedkit ? '' : 'disabled'}
+                                class="w-full py-2.5 px-4 rounded-2xl font-black text-xs flex items-center justify-between transition-all active:scale-95 ${canMedkit ? 'bg-gradient-to-r from-rose-500 to-pink-600 hover:from-rose-400 hover:to-pink-500 text-white shadow-md cursor-pointer' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'}">
+                                <span>🧰 ${sr ? `Medkit Paket (+${Math.min(MAX_HP - hp, MEDKIT_HEAL_HP)}% HP)` : `Medkit Pack (+${Math.min(MAX_HP - hp, MEDKIT_HEAL_HP)}% HP)`}</span>
+                                <span class="px-2 py-0.5 rounded-lg bg-black/20">${MEDKIT_GEM_COST} 💎</span>
+                            </button>
+                        ` : ''}
+
+                        ${!isVip && hp < MAX_HP ? `
+                            <button type="button" onclick="HealthEngine.fullRefillWithXp(false)"
+                                ${canXpRefill ? '' : 'disabled'}
+                                class="w-full py-2.5 px-4 rounded-2xl font-black text-xs flex items-center justify-between transition-all active:scale-95 ${canXpRefill ? 'bg-gradient-to-r from-emerald-500 to-green-600 text-white shadow-md cursor-pointer' : 'bg-slate-200 dark:bg-slate-800 text-slate-400 cursor-not-allowed'}">
+                                <span>🔋 ${sr ? 'Puna Dopuna (100% HP)' : 'Full Refill (100% HP)'}</span>
+                                <span class="px-2 py-0.5 rounded-lg ${canXpRefill ? 'bg-black/20' : 'bg-slate-300 dark:bg-slate-700'}">${FULL_REFILL_XP_COST} XP</span>
                             </button>
                         ` : ''}
 
@@ -903,7 +1379,7 @@
                         ${!isVip ? `
                             <button type="button" onclick="HealthEngine.closeHealthModal(); if(window.VipEngine) VipEngine.openPaywall('hearts');"
                                 class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 font-black text-xs flex items-center justify-between shadow-lg active:scale-95 transition-all cursor-pointer">
-                                <span>👑 ${sr ? 'Otključaj ∞ Zdravlje (VIP)' : 'Unlock ∞ Health (VIP)'}</span>
+                                <span>👑 ${sr ? 'Mesečni VIP — ∞ Zdravlje ($5.99/mes)' : 'Monthly VIP — ∞ Health ($5.99/mo)'}</span>
                                 <span>∞</span>
                             </button>
                         ` : ''}
@@ -919,7 +1395,109 @@
             `;
         },
 
-        // --- 0% HP GAME OVER OVERLAY ---
+        // --- ALIVE-ONLY DIAMOND HEALTH PACKS ---
+        undoLastHitWithGems: function () {
+            const st = this.ensureStateMigration();
+            if (!st) return false;
+            const sr = isSrUI();
+
+            if (st.hp <= 0) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? 'Na 0% HP je Game Over — nema vraćanja!' : 'At 0% HP it is Game Over — no undo allowed!', 'error');
+                }
+                return false;
+            }
+            if (st.hp >= MAX_HP || (st.lastHitDamage || 0) <= 0) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? 'Nema aktivnog udarca za vraćanje.' : 'No recent hit to undo.', 'info');
+                }
+                return false;
+            }
+
+            const gems = (window.LeagueEngine && typeof window.LeagueEngine.getUserGems === 'function')
+                ? window.LeagueEngine.getUserGems()
+                : Number(st.gems || 0);
+            if (gems < UNDO_HIT_GEM_COST) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? `Nedostaje ti još ${UNDO_HIT_GEM_COST - gems} 💎!` : `Need ${UNDO_HIT_GEM_COST - gems} more 💎!`, 'error');
+                }
+                return false;
+            }
+
+            if (window.LeagueEngine && typeof window.LeagueEngine.spendGems === 'function') {
+                if (!window.LeagueEngine.spendGems(UNDO_HIT_GEM_COST, 'Vrati Zadnji Udarac')) return false;
+            } else {
+                st.gems = Math.max(0, Number(st.gems || 0) - UNDO_HIT_GEM_COST);
+            }
+
+            const heal = st.lastHitDamage;
+            const nextHp = Math.min(MAX_HP, st.hp + heal);
+            st.lastHitDamage = 0;
+            this.setHp(nextHp);
+            this.triggerWinFlash('heal');
+            this.closeHealthModal();
+
+            if (window.app) {
+                if (window.app.playSound) window.app.playSound('correct');
+                if (window.app.updateStatsUI) window.app.updateStatsUI();
+                if (window.app.showToast) {
+                    window.app.showToast(sr ? `🩹 Vraćen udarac! Health sada: ${nextHp}%` : `🩹 Hit undone! Health now ${nextHp}%`, 'success');
+                }
+            }
+            return true;
+        },
+
+        useMedkitWithGems: function () {
+            const st = this.ensureStateMigration();
+            if (!st) return false;
+            const sr = isSrUI();
+
+            if (st.hp <= 0) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? 'Na 0% HP je Game Over — medkit radi samo dok si živ!' : 'Game Over at 0% HP — Medkits only work while alive!', 'error');
+                }
+                return false;
+            }
+            if (st.hp >= MAX_HP) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? 'Health je već na 100%!' : 'Health is already at 100%!', 'info');
+                }
+                return false;
+            }
+
+            const gems = (window.LeagueEngine && typeof window.LeagueEngine.getUserGems === 'function')
+                ? window.LeagueEngine.getUserGems()
+                : Number(st.gems || 0);
+            if (gems < MEDKIT_GEM_COST) {
+                if (window.app && window.app.showToast) {
+                    window.app.showToast(sr ? `Nedostaje ti još ${MEDKIT_GEM_COST - gems} 💎!` : `Need ${MEDKIT_GEM_COST - gems} more 💎!`, 'error');
+                }
+                return false;
+            }
+
+            if (window.LeagueEngine && typeof window.LeagueEngine.spendGems === 'function') {
+                if (!window.LeagueEngine.spendGems(MEDKIT_GEM_COST, 'Medkit +50% HP')) return false;
+            } else {
+                st.gems = Math.max(0, Number(st.gems || 0) - MEDKIT_GEM_COST);
+            }
+
+            const nextHp = Math.min(MAX_HP, st.hp + MEDKIT_HEAL_HP);
+            st.lastHitDamage = 0;
+            this.setHp(nextHp);
+            this.triggerWinFlash('heal');
+            this.closeHealthModal();
+
+            if (window.app) {
+                if (window.app.playSound) window.app.playSound('correct');
+                if (window.app.updateStatsUI) window.app.updateStatsUI();
+                if (window.app.showToast) {
+                    window.app.showToast(sr ? `🧰 Medkit primenjen! Health sada: ${nextHp}%` : `🧰 Medkit applied! Health now ${nextHp}%`, 'success');
+                }
+            }
+            return true;
+        },
+
+        // --- 0% HP STRICT GAME OVER OVERLAY (ZERO DIAMOND REVIVES!) ---
         openGameOver: function (dmgDealt = null) {
             const modal = document.getElementById('hp-game-over-modal');
             const content = document.getElementById('hp-game-over-content');
@@ -933,7 +1511,6 @@
             const gems = (typeof window !== 'undefined' && window.LeagueEngine && typeof window.LeagueEngine.getUserGems === 'function')
                 ? window.LeagueEngine.getUserGems()
                 : Number(st ? st.gems : 0);
-            const canClutchRevive = gems >= REVIVE_GEM_COST;
             const canXpRefill = xp >= FULL_REFILL_XP_COST;
 
             content.innerHTML = `
@@ -950,8 +1527,8 @@
                         </h3>
                         <p class="text-xs text-slate-300 font-medium mt-1 leading-relaxed">
                             ${sr
-                                ? 'Nove lekcije su pauzirane do sutra, ali sav tvoj do sada zarađeni XP i napredak ostaju sačuvani!'
-                                : 'New lessons are paused until tomorrow, and all XP and progress you earned so far is safely kept!'}
+                                ? 'Nema oživljavanja na 0% — lekcija je završena, a tvoj zarađeni XP je sačuvan. Pređi na Mesečni VIP za ∞ energiju ili dopuni XP u Prodavnici za sledeći pokušaj!'
+                                : 'No revives at 0% HP — this run ended cleanly and your XP is safely kept. Upgrade to Monthly VIP for ∞ Health or refill with XP for your next run!'}
                         </p>
                     </div>
 
@@ -961,23 +1538,17 @@
                     </div>
 
                     <div class="space-y-2.5 text-left">
-                        <button type="button" onclick="HealthEngine.clutchReviveWithGems()"
-                            class="w-full py-3 px-4 rounded-2xl font-black text-xs flex items-center justify-between transition-all active:scale-95 cursor-pointer ${canClutchRevive ? 'bg-gradient-to-r from-cyan-500 to-blue-600 hover:from-cyan-400 hover:to-blue-500 text-white shadow-lg shadow-cyan-500/25' : 'bg-slate-800 text-slate-400 border border-slate-700'}">
-                            <span>⚡ ${sr ? 'Nastavi Lekciju (+50% HP)' : 'Clutch Revive (+50% HP)'}</span>
-                            <span class="px-2 py-0.5 rounded-lg bg-black/25">${REVIVE_GEM_COST} 💎</span>
+                        <button type="button" onclick="HealthEngine.closeGameOver(); HealthEngine.exitToHomeFromGameOver(); if(window.VipEngine) VipEngine.openPaywall('hearts');"
+                            class="w-full py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 font-black text-xs flex items-center justify-between shadow-lg active:scale-95 transition-all cursor-pointer">
+                            <span>👑 ${sr ? 'Mesečni VIP — ∞ Zdravlje ($5.99/mes)' : 'Go Monthly VIP — ∞ Health ($5.99/mo)'}</span>
+                            <span>∞</span>
                         </button>
 
                         <button type="button" onclick="HealthEngine.fullRefillWithXp(true)"
                             ${canXpRefill ? '' : 'disabled'}
                             class="w-full py-3 px-4 rounded-2xl font-black text-xs flex items-center justify-between transition-all active:scale-95 ${canXpRefill ? 'bg-gradient-to-r from-emerald-500 to-green-600 hover:from-emerald-400 hover:to-green-500 text-white shadow-md cursor-pointer' : 'bg-slate-800/70 text-slate-500 border border-slate-800 cursor-not-allowed'}">
-                            <span>🔋 ${sr ? 'Puna Dopuna & Nastavi (100%)' : 'Full Refill & Continue (100%)'}</span>
+                            <span>🔋 ${sr ? 'Dopuni 100% za Novi Pokušaj' : 'Refill 100% & Exit Home'}</span>
                             <span class="px-2 py-0.5 rounded-lg bg-black/25">${FULL_REFILL_XP_COST} XP</span>
-                        </button>
-
-                        <button type="button" onclick="HealthEngine.closeGameOver(); if(window.VipEngine) VipEngine.openPaywall('hearts');"
-                            class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-amber-400 via-yellow-400 to-amber-500 text-slate-950 font-black text-xs flex items-center justify-between shadow-lg active:scale-95 transition-all cursor-pointer">
-                            <span>👑 ${sr ? 'VIP Beskonačan HP (7 dana probno)' : 'Go VIP (∞ Health • 7-Day Trial)'}</span>
-                            <span>∞</span>
                         </button>
 
                         <div class="grid grid-cols-2 gap-2 pt-1">
@@ -1010,49 +1581,6 @@
             }
         },
 
-        clutchReviveWithGems: function () {
-            const st = this.ensureStateMigration();
-            if (!st) return false;
-            const sr = isSrUI();
-            const currentGems = (window.LeagueEngine && typeof window.LeagueEngine.getUserGems === 'function')
-                ? window.LeagueEngine.getUserGems()
-                : Number(st.gems || 0);
-
-            if (currentGems < REVIVE_GEM_COST) {
-                if (window.app && window.app.showToast) {
-                    window.app.showToast(
-                        sr ? `Nedostaje ti još ${REVIVE_GEM_COST - currentGems} 💎 za oporavak!` : `Need ${REVIVE_GEM_COST - currentGems} more 💎 to revive!`,
-                        'error'
-                    );
-                }
-                return false;
-            }
-
-            if (window.LeagueEngine && typeof window.LeagueEngine.spendGems === 'function') {
-                if (!window.LeagueEngine.spendGems(REVIVE_GEM_COST, 'Hitni Oporavak (+50% HP)')) return false;
-            } else {
-                st.gems = Math.max(0, Number(st.gems || 0) - REVIVE_GEM_COST);
-            }
-
-            const revivedHp = Math.min(MAX_HP, Math.max(REVIVE_HP, this.getHp() + REVIVE_HP));
-            this.setHp(revivedHp);
-            this.triggerWinFlash('heal');
-            this.closeGameOver();
-            this.closeHealthModal();
-
-            if (window.app) {
-                if (window.app.playSound) window.app.playSound('correct');
-                if (window.app.updateStatsUI) window.app.updateStatsUI();
-                if (window.app.showToast) {
-                    window.app.showToast(
-                        sr ? `⚡ Oporavak! Vraćen si u borbu sa ${revivedHp}% HP!` : `⚡ Revived! Back in action with ${revivedHp}% HP!`,
-                        'success'
-                    );
-                }
-            }
-            return true;
-        },
-
         fullRefillWithXp: function (fromGameOver = false) {
             const st = this.ensureStateMigration();
             if (!st) return false;
@@ -1073,12 +1601,17 @@
             this.closeGameOver();
             this.closeHealthModal();
 
+            // Strict 0% rule: if triggered after Game Over, end the lost lesson cleanly so it cannot act as a free mid-lesson revive
+            if (fromGameOver) {
+                this.exitToHomeFromGameOver();
+            }
+
             if (window.app) {
                 if (window.app.playSound) window.app.playSound('correct');
                 if (window.app.updateStatsUI) window.app.updateStatsUI();
                 if (window.app.showToast) {
                     window.app.showToast(
-                        sr ? '🔋 Health napunjen na 100%! Nastavi!' : '🔋 Health refilled to 100%! Let\'s go!',
+                        sr ? '🔋 Health napunjen na 100%! Spreman za novu lekciju!' : '🔋 Health refilled to 100%! Ready for a new lesson!',
                         'success'
                     );
                 }
@@ -1095,6 +1628,7 @@
                 st.tierWorkout = null;
                 st.basicsWorkout = null;
                 st._classroomBadge = null;
+                st.isReplayLesson = false;
                 const wasClassroom = st.lessonMode && st.lessonMode.startsWith('classroom_');
                 st.lessonMode = 'standard';
                 if (wasClassroom && window.ClassroomEngine && typeof window.ClassroomEngine.abortActiveLesson === 'function') {
@@ -1115,6 +1649,7 @@
                 st.tierWorkout = null;
                 st.basicsWorkout = null;
                 st._classroomBadge = null;
+                st.isReplayLesson = false;
                 st.lessonMode = 'standard';
             }
             if (window.app && typeof window.app.navigate === 'function') {

@@ -20,7 +20,7 @@
     <script>
         // Version-Gated Code Cache Purge & Auto-Updater (Safe: Never touches user progress, XP, or streaks)
         (function() {
-            const CURRENT_APP_VERSION = '36';
+            const CURRENT_APP_VERSION = '37';
             try {
                 const storedVersion = localStorage.getItem('serbolingo_app_version');
                 if (storedVersion && storedVersion !== CURRENT_APP_VERSION) {
@@ -608,13 +608,14 @@
 
         <!-- LESSON VIEW -->
         <div id="view-lesson" class="hidden h-full flex flex-col bg-white dark:bg-slate-900">
-            <div class="px-5 py-4 flex items-center gap-3">
+            <div class="px-5 pt-4 pb-2 flex items-center gap-3">
                 <button onclick="app.endLesson()"
                     class="text-slate-300 dark:text-slate-600 text-2xl font-black hover:text-slate-400 dark:hover:text-slate-400 transition-colors">✕</button>
                 <div class="flex-1 h-2 bg-slate-100 dark:bg-slate-800 rounded-full overflow-hidden">
                     <div id="lesson-progress-bar" class="h-full bg-green-500 w-0 transition-all duration-500"></div>
                 </div>
             </div>
+            <div id="lesson-combo-hud" class="px-5 pb-1"></div>
             <div id="lesson-content-area"
                 class="flex-1 overflow-y-auto px-6 pb-40 flex flex-col items-center justify-start pt-8 text-center fade-in">
             </div>
@@ -1284,6 +1285,9 @@
                     <button onclick="app.shareProfileCard()" id="btn-share-profile" class="px-3.5 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-black text-xs rounded-xl shadow-md active:scale-95 transition-transform flex items-center gap-1.5">
                         <span>📤</span> <span>Podeli</span>
                     </button>
+                    <button onclick="if(window.PromoEngine) PromoEngine.openModal()" id="btn-promo-hub" class="px-3.5 py-2 bg-gradient-to-r from-cyan-600 to-blue-600 hover:from-cyan-500 hover:to-blue-500 text-white font-black text-xs rounded-xl shadow-md active:scale-95 transition-transform flex items-center gap-1.5">
+                        <span>🎁</span> <span>Pozovi & 💎</span>
+                    </button>
                 </div>
             </div>
 
@@ -1625,12 +1629,12 @@
                     </div>
                     <div>
                         <h4 class="text-xs font-black text-slate-800 dark:text-white">Ažuriranje & Čišćenje Keša Koda</h4>
-                        <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">Osvežava aplikaciju na najnoviju verziju koda (v36). Tvoj napredak i XP ostaju 100% sačuvani.</p>
+                        <p class="text-[10px] text-slate-400 dark:text-slate-500 leading-tight">Osvežava aplikaciju na najnoviju verziju koda (v37). Tvoj napredak i XP ostaju 100% sačuvani.</p>
                     </div>
                 </div>
                 <button onclick="app.purgeCodeCacheAndReload()"
                     class="w-full py-2.5 px-3 bg-blue-50 hover:bg-blue-100 dark:bg-blue-950/40 dark:hover:bg-blue-900/50 text-blue-600 dark:text-blue-400 rounded-xl font-bold text-xs border border-blue-200 dark:border-blue-800 flex items-center justify-center gap-2 transition-all active:scale-95 cursor-pointer">
-                    <span>⚡</span> <span>Očisti Keš Koda & Učitaj Najnoviju Verziju (v36)</span>
+                    <span>⚡</span> <span>Očisti Keš Koda & Učitaj Najnoviju Verziju (v37)</span>
                 </button>
             </div>
 
@@ -2636,6 +2640,15 @@
         </div>
     </div>
 
+    <!-- Priority 58: Self-Promotion, Friend Milestones & Creator Bounties Modal -->
+    <div id="promo-hub-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[294] items-center justify-center p-3 sm:p-4 fade-in">
+        <div class="max-w-md w-full bg-slate-900 border-2 border-cyan-500/60 rounded-3xl shadow-2xl overflow-hidden max-h-[90vh] flex flex-col relative">
+            <div class="modal-drag-handle shrink-0"></div>
+            <button type="button" onclick="if(window.PromoEngine) PromoEngine.closeModal()" aria-label="Close Promo Hub" class="absolute top-3 right-3 z-10 w-8 h-8 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center font-black text-xs cursor-pointer">✕</button>
+            <div id="promo-hub-content" class="p-4 sm:p-5 overflow-y-auto"></div>
+        </div>
+    </div>
+
     <!-- Priority 20.4 & 56.2: VIP Membership Upgrade & Paywall Modal -->
     <div id="vip-paywall-modal" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-[298] items-center justify-center p-3 sm:p-4 fade-in">
         <div class="max-w-md w-full bg-slate-900 border-2 border-amber-400/70 rounded-3xl shadow-2xl overflow-hidden max-h-[92vh] flex flex-col relative">
@@ -3077,46 +3090,47 @@
             </div>
         </div>
     </div>
-    <script src="seed-data.js?v=36" charset="UTF-8"></script>
-    <script src="basics-data.js?v=36" charset="UTF-8"></script>
-    <script src="db.js?v=36" charset="UTF-8"></script>
-    <script src="alphabet-data.js?v=36" charset="UTF-8"></script>
-    <script src="explore-hub.js?v=36" charset="UTF-8"></script>
-    <script src="karaoke.js?v=36" charset="UTF-8"></script>
-    <script src="question-engine.js?v=36" charset="UTF-8"></script>
-    <script src="skill-tree.js?v=36" charset="UTF-8"></script>
-    <script src="roleplay.js?v=36" charset="UTF-8"></script>
-    <script src="voice-tutor.js?v=36" charset="UTF-8"></script>
-    <script src="stories.js?v=36" charset="UTF-8"></script>
-    <script src="cloze.js?v=36" charset="UTF-8"></script>
-    <script src="slang.js?v=36" charset="UTF-8"></script>
-    <script src="pitch-accent.js?v=36" charset="UTF-8"></script>
-    <script src="rhythm.js?v=36" charset="UTF-8"></script>
-    <script src="ghost-arena.js?v=36" charset="UTF-8"></script>
-    <script src="arcade.js?v=36" charset="UTF-8"></script>
-    <script src="trophy-cabinet.js?v=36" charset="UTF-8"></script>
-    <script src="monty-winner.js?v=36" charset="UTF-8"></script>
-    <script src="visual-lens.js?v=36" charset="UTF-8"></script>
-    <script src="commute.js?v=36" charset="UTF-8"></script>
-    <script src="health-engine.js?v=36" charset="UTF-8"></script>
-    <script src="vip-paywall.js?v=36" charset="UTF-8"></script>
-    <script src="shop-engine.js?v=36" charset="UTF-8"></script>
-    <script src="hint-engine.js?v=36" charset="UTF-8"></script>
-    <script src="classroom.js?v=36" charset="UTF-8"></script>
-    <script src="placement-test.js?v=36" charset="UTF-8"></script>
-    <script src="league-system.js?v=36" charset="UTF-8"></script>
-    <script src="srs-engine.js?v=36" charset="UTF-8"></script>
-    <script src="touch-haptics.js?v=36" charset="UTF-8"></script>
-    <script src="grammar-tooltips.js?v=36" charset="UTF-8"></script>
-    <script src="grammar-sandbox.js?v=36" charset="UTF-8"></script>
-    <script src="immersion-clips.js?v=36" charset="UTF-8"></script>
-    <script src="streak-retention.js?v=36" charset="UTF-8"></script>
-    <script src="serbo-reels.js?v=36" charset="UTF-8"></script>
-    <script src="smart-story.js?v=36" charset="UTF-8"></script>
-    <script src="language-exchange.js?v=36" charset="UTF-8"></script>
-    <script src="community-forum.js?v=36" charset="UTF-8"></script>
-    <script src="bug-report.js?v=36" charset="UTF-8"></script>
-    <script src="app.js?v=36" charset="UTF-8"></script>
+    <script src="seed-data.js?v=37" charset="UTF-8"></script>
+    <script src="basics-data.js?v=37" charset="UTF-8"></script>
+    <script src="db.js?v=37" charset="UTF-8"></script>
+    <script src="alphabet-data.js?v=37" charset="UTF-8"></script>
+    <script src="explore-hub.js?v=37" charset="UTF-8"></script>
+    <script src="karaoke.js?v=37" charset="UTF-8"></script>
+    <script src="question-engine.js?v=37" charset="UTF-8"></script>
+    <script src="skill-tree.js?v=37" charset="UTF-8"></script>
+    <script src="roleplay.js?v=37" charset="UTF-8"></script>
+    <script src="voice-tutor.js?v=37" charset="UTF-8"></script>
+    <script src="stories.js?v=37" charset="UTF-8"></script>
+    <script src="cloze.js?v=37" charset="UTF-8"></script>
+    <script src="slang.js?v=37" charset="UTF-8"></script>
+    <script src="pitch-accent.js?v=37" charset="UTF-8"></script>
+    <script src="rhythm.js?v=37" charset="UTF-8"></script>
+    <script src="ghost-arena.js?v=37" charset="UTF-8"></script>
+    <script src="arcade.js?v=37" charset="UTF-8"></script>
+    <script src="trophy-cabinet.js?v=37" charset="UTF-8"></script>
+    <script src="monty-winner.js?v=37" charset="UTF-8"></script>
+    <script src="visual-lens.js?v=37" charset="UTF-8"></script>
+    <script src="commute.js?v=37" charset="UTF-8"></script>
+    <script src="health-engine.js?v=37" charset="UTF-8"></script>
+    <script src="promo-engine.js?v=37" charset="UTF-8"></script>
+    <script src="vip-paywall.js?v=37" charset="UTF-8"></script>
+    <script src="shop-engine.js?v=37" charset="UTF-8"></script>
+    <script src="hint-engine.js?v=37" charset="UTF-8"></script>
+    <script src="classroom.js?v=37" charset="UTF-8"></script>
+    <script src="placement-test.js?v=37" charset="UTF-8"></script>
+    <script src="league-system.js?v=37" charset="UTF-8"></script>
+    <script src="srs-engine.js?v=37" charset="UTF-8"></script>
+    <script src="touch-haptics.js?v=37" charset="UTF-8"></script>
+    <script src="grammar-tooltips.js?v=37" charset="UTF-8"></script>
+    <script src="grammar-sandbox.js?v=37" charset="UTF-8"></script>
+    <script src="immersion-clips.js?v=37" charset="UTF-8"></script>
+    <script src="streak-retention.js?v=37" charset="UTF-8"></script>
+    <script src="serbo-reels.js?v=37" charset="UTF-8"></script>
+    <script src="smart-story.js?v=37" charset="UTF-8"></script>
+    <script src="language-exchange.js?v=37" charset="UTF-8"></script>
+    <script src="community-forum.js?v=37" charset="UTF-8"></script>
+    <script src="bug-report.js?v=37" charset="UTF-8"></script>
+    <script src="app.js?v=37" charset="UTF-8"></script>
 </body>
 
 </html>

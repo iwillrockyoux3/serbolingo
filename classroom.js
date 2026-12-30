@@ -2100,7 +2100,8 @@
             if (window.app && typeof window.app.startClassroomLesson === 'function') {
                 window.app.startClassroomLesson(questions, {
                     mode: 'classroom_practice',
-                    badge: isSr ? `🏫 Učionica • ✏️ Vežba` : `🏫 Classroom • ✏️ Guided Practice`
+                    badge: isSr ? `🏫 Učionica • ✏️ Vežba` : `🏫 Classroom • ✏️ Guided Practice`,
+                    isReplay: !!(_session.dayKey && getState().completedDays && getState().completedDays[_session.dayKey])
                 });
             }
         } catch (e) {
