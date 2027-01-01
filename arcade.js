@@ -999,7 +999,15 @@ const ArcadeEngine = {
         
         const spawnFoods = () => {
             targetWord = words[Math.floor(Math.random() * words.length)];
-            let options = this._getWords(3).filter(w => w.target !== targetWord.target).slice(0, 2);
+            let options = [];
+            const seenTargets = new Set([targetWord.target]);
+            const distractorPool = this._getWords(Math.max(12, words.length)).concat(words);
+            for (const w of distractorPool) {
+                if (!w || !w.target || seenTargets.has(w.target)) continue;
+                seenTargets.add(w.target);
+                options.push(w);
+                if (options.length >= 2) break;
+            }
             options.push(targetWord);
             options.sort(() => Math.random() - 0.5);
             
@@ -1334,15 +1342,19 @@ const ArcadeEngine = {
             
             window.parrotListen = () => {
                 if (isListening) return;
+                try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
                 isListening = true;
                 const btn = document.getElementById('parrot-mic-btn');
-                if(btn) btn.classList.add('bg-red-600', 'animate-pulse');
+                const resEl = document.getElementById('parrot-result');
+                if (btn) btn.classList.add('bg-red-600', 'animate-pulse');
+                if (resEl) resEl.innerHTML = '<span class="text-sm text-orange-200">🎙️ Listening...</span>';
                 
                 try {
                     recognition.start();
                 } catch (e) {
                     isListening = false;
-                    if(btn) btn.classList.remove('bg-red-600', 'animate-pulse');
+                    if (btn) btn.classList.remove('bg-red-600', 'animate-pulse');
+                    if (resEl) resEl.innerHTML = '<span class="text-sm text-red-300">Mic could not start — try again.</span>';
                 }
             };
             
@@ -1368,10 +1380,20 @@ const ArcadeEngine = {
                 }
             };
             
-            recognition.onerror = () => {
+            recognition.onerror = (ev) => {
                 isListening = false;
                 const btn = document.getElementById('parrot-mic-btn');
-                if(btn) btn.classList.remove('bg-red-600', 'animate-pulse');
+                if (btn) btn.classList.remove('bg-red-600', 'animate-pulse');
+                const code = (ev && ev.error) ? ev.error : 'unknown';
+                const resEl = document.getElementById('parrot-result');
+                if (resEl && code !== 'aborted') {
+                    let msg = 'Mic error — tap to try again.';
+                    if (code === 'not-allowed' || code === 'service-not-allowed') msg = 'Mic permission blocked in browser.';
+                    else if (code === 'audio-capture') msg = 'No mic found or mic busy.';
+                    else if (code === 'network') msg = 'Mic needs internet / blocked (try Chrome).';
+                    else if (code === 'no-speech') msg = 'No voice heard — try louder.';
+                    resEl.innerHTML = `<span class="text-sm text-red-300">⚠️ ${msg}</span>`;
+                }
             };
             
             overlay.innerHTML = `
@@ -1431,15 +1453,19 @@ const ArcadeEngine = {
             
             window.vtListen = () => {
                 if (isListening) return;
+                try { if (window.speechSynthesis) window.speechSynthesis.cancel(); } catch (e) {}
                 isListening = true;
                 const btn = document.getElementById('vt-mic-btn');
-                if(btn) btn.classList.add('bg-red-600', 'animate-pulse');
+                const resEl = document.getElementById('vt-result');
+                if (btn) btn.classList.add('bg-red-600', 'animate-pulse');
+                if (resEl) resEl.innerHTML = '<span class="text-sm text-rose-200">🎙️ Listening...</span>';
                 
                 try {
                     recognition.start();
                 } catch(e) {
                     isListening = false;
-                    if(btn) btn.classList.remove('bg-red-600', 'animate-pulse');
+                    if (btn) btn.classList.remove('bg-red-600', 'animate-pulse');
+                    if (resEl) resEl.innerHTML = '<span class="text-sm text-red-300">Mic could not start — try again.</span>';
                 }
             };
             
@@ -1465,10 +1491,20 @@ const ArcadeEngine = {
                 }
             };
             
-            recognition.onerror = () => {
+            recognition.onerror = (ev) => {
                 isListening = false;
                 const btn = document.getElementById('vt-mic-btn');
-                if(btn) btn.classList.remove('bg-red-600', 'animate-pulse');
+                if (btn) btn.classList.remove('bg-red-600', 'animate-pulse');
+                const code = (ev && ev.error) ? ev.error : 'unknown';
+                const resEl = document.getElementById('vt-result');
+                if (resEl && code !== 'aborted') {
+                    let msg = 'Mic error — tap to try again.';
+                    if (code === 'not-allowed' || code === 'service-not-allowed') msg = 'Mic permission blocked in browser.';
+                    else if (code === 'audio-capture') msg = 'No mic found or mic busy.';
+                    else if (code === 'network') msg = 'Mic needs internet / blocked (try Chrome).';
+                    else if (code === 'no-speech') msg = 'No voice heard — try louder.';
+                    resEl.innerHTML = `<span class="text-sm text-red-300">⚠️ ${msg}</span>`;
+                }
             };
             
             overlay.innerHTML = `

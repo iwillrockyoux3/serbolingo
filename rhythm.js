@@ -165,12 +165,21 @@ window.Rhythm = (() => {
         };
         
         recognition.onerror = (event) => {
-            console.error('Speech recognition error', event.error);
+            const code = (event && event.error) ? event.error : 'unknown';
+            console.error('Speech recognition error', code);
             isMicActive = false;
-            if (event.error !== 'no-speech') {
+            if (code !== 'no-speech' && code !== 'aborted') {
                 isPlaying = false;
                 updatePlayButton();
                 renderSentences();
+                if (window.app && window.app.showToast) {
+                    let msg = 'Greška mikrofona — probaj ponovo.';
+                    if (code === 'not-allowed' || code === 'service-not-allowed') msg = 'Dozvola za mikrofon je blokirana u pregledaču.';
+                    else if (code === 'audio-capture') msg = 'Mikrofon nije pronađen ili je zauzet.';
+                    else if (code === 'network') msg = 'Govor traži internet ili ga pregledač blokira (probaj Chrome).';
+                    else if (code === 'language-not-supported') msg = 'Pregledač ne podržava izabrani jezik za mikrofon.';
+                    window.app.showToast(msg, 'warning');
+                }
             }
         };
         

@@ -112,8 +112,20 @@ window.CommuteEngine = (function() {
             };
             
             recognition.onerror = (e) => {
-                console.log('Commute mic error:', e.error);
+                const code = (e && e.error) ? e.error : 'unknown';
+                console.log('Commute mic error:', code);
                 isMicRecording = false;
+                if (code === 'not-allowed' || code === 'service-not-allowed' || code === 'audio-capture' || code === 'network' || code === 'language-not-supported') {
+                    micEnabled = false;
+                    if (window.app && window.app.showToast) {
+                        let msg = 'Greška mikrofona — probaj ponovo.';
+                        if (code === 'not-allowed' || code === 'service-not-allowed') msg = 'Dozvola za mikrofon je blokirana u pregledaču.';
+                        else if (code === 'audio-capture') msg = 'Mikrofon nije pronađen ili je zauzet.';
+                        else if (code === 'network') msg = 'Govor traži internet ili ga pregledač blokira (probaj Chrome).';
+                        else if (code === 'language-not-supported') msg = 'Pregledač ne podržava izabrani jezik za mikrofon.';
+                        window.app.showToast(msg, 'warning');
+                    }
+                }
             };
         }
         return true;

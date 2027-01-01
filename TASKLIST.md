@@ -5,7 +5,7 @@
 > For the full 56-priority roadmap, see [`reminders.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/reminders.md).  
 > For the categorized file index, see [`manifest.md`](file:///c:/Users/iwillrockyouxD/Downloads/serbolingo%20app/manifest.md).
 
-**Last Updated**: December 26, 2026 (v33 — Yearly & Monthly VIP Plans Only; Lifetime Removed)
+**Last Updated**: January 1, 2027 (v38 — Mic Reliability, Untouched Option Borders, Strict Exact MCQ Grading, Unicode Fill-Blank & Lesson Deduplication)
 
 ---
 
@@ -208,6 +208,13 @@
 | **TOTAL (All Checklists & Unique Roadmap Rows)** | **119/132** | **13** |
 
 > [!NOTE]
+> **v38 Bug-Fix Pass (2027-01-01):**
+> - **Untouched Answer Card Borders**: Preserved neutral slate borders on unchosen `.option-btn` cards in `app.js` `checkAnswer()` across all option question types and raised `.dark .option-btn` bottom lip color to `#334155` in `styles.css`.
+> - **Voice Mic Reliability Across All Modes**: Hardened `app.startMicRecognition()` (with new `stopMicRecognition()` exit cleanup), `voice-tutor.js`, `immersion-clips.js`, `karaoke.js`, `rhythm.js`, `commute.js`, and `arcade.js` (`Parrot` / `Voice Translator`) to cancel active TTS before opening the mic, use live `interimResults` with residual commit, retry `'sr-RS' → 'sr'` on `language-not-supported`, and show plain-language error messages instead of failing silently.
+> - **Strict Exact Clicked-Option Grading & Unicode Fill-Blank Fix**: Added `strictExact` mode in `app.evaluateAcceptedAnswer()` so clicked MCQ/picture/listening/dialogue buttons no longer cross-match wrong distractors via Levenshtein/diacritic stripping (`meat`≠`meal`, `rain`≠`pain`, `č`≠`ć`, `dečak`≠`dečaka`, `jao`≠`jao!`), and rewrote `QuestionEngine.generateFillBlank()` with `čćžšđČĆŽŠĐ`-aware boundaries + `____` safety gate (`4,416` seed / `229` basics OK, `0` blank-less).
+> - **Duplicate Elimination & Snake Fix**: Added non-destructive `_dedupeWords()` in `question-engine.js` (`0` duplicate words inside lessons across all `137` categories), updated duplicate `basics-data.js` `b81` phrase to `centar grada` / `city center`, guaranteed 3 distinct Snake foods in `arcade.js`, and fixed stale `'33'` reset inside `app.purgeCodeCacheAndReload()`.
+> - **Parity & Verification**: Bumped `index.html` + `sw.js` to **`v38`** (`41/41` scripts, `0` stale `v37`), synced `54/54` root ↔ `www/` ↔ `android/app/src/main/assets/public/` (SHA-256 matched, `0` BOM, `0` syntax failures), and passed full Node VM QA suite. No Gradle/AAB build was run.
+>
 > **v37 Dual-System RPG Health + 25x/40x Shield Loop, Monthly #1 VIP & Player Promo Hub (2026-12-30):**
 > - Exact unique `P*` table rows: `76` (`63` `✅ DONE`, `1` `⬜ TODO` = **`P20.2`** Google Play Store submission, `12` `⬜ FUTURE` incl. server-side Billing/RevenueCat/Firebase verification). Static checklist items: `56/56`.
 > - **Monthly-First Monetization (`vip-paywall.js` v37)**: Reordered paywall plans so **Monthly VIP (`$5.99/mo`)** renders #1 and is pre-selected by default, with **Yearly VIP (`$35.99/yr` w/ 7-day trial)** right below as #2.

@@ -290,61 +290,88 @@ const QuestionEngine = {
         };
     },
 
-    // Generates a Fill-in-the-blank question object
+    // Non-destructive dedupe helper: removes duplicate (sr_lat|en) rows inside a single lesson without deleting seed entries
+    _dedupeWords(words) {
+        if (!Array.isArray(words)) return [];
+        const seen = new Set();
+        const out = [];
+        for (const w of words) {
+            if (!w) continue;
+            const srKey = String(w.sr_lat || '').trim().toLowerCase();
+            const enKey = String(w.en || '').trim().toLowerCase();
+            const key = (srKey || enKey) ? (srKey + '|' + enKey) : String(w.id || '');
+            if (seen.has(key)) continue;
+            seen.add(key);
+            out.push(w);
+        }
+        return out;
+    },
+
+    // Generates a Fill-in-the-blank question object (Unicode-aware for Serbian diacritics č, ć, ž, š, đ)
     generateFillBlank(word) {
         // We need example sentences to do this properly
         if (!word.example_en || !word.example_sr) {
             return null; // Fallback to multiple choice if no sentence exists
         }
 
-        const cleanStr = (s) => (s || '').replace(/\([^)]*\)/g, '').replace(/^[^\wčćžšđČĆŽŠĐ]+|[^\wčćžšđČĆŽŠĐ]+$/g, '').trim();
         const esc = (s) => s.replace(/[-[\]{}()*+?.,\\^$|#\s]/g, '\\$&');
+        const WORD_CHARS = 'a-zA-ZčćžšđČĆŽŠĐ0-9';
+        const NOT_WORD = `[^${WORD_CHARS}]`;
+        const cleanStr = (s) => String(s || '').replace(/\([^)]*\)/g, '').replace(new RegExp(`^${NOT_WORD}+|${NOT_WORD}+$`, 'g'), '').trim();
 
-        // Extract Serbian blank token & sentence (stem-aware for inflected cases)
-        let srBlankSentence = null;
-        let srAnswer = word.sr_lat;
-        const cleanSr = cleanStr(word.sr_lat);
-        if (cleanSr) {
-            const exactM = word.example_sr.match(new RegExp('\\b' + esc(cleanSr) + '\\b', 'i'));
-            if (exactM) {
-                srAnswer = exactM[0];
-                srBlankSentence = word.example_sr.slice(0, exactM.index) + '____' + word.example_sr.slice(exactM.index + exactM[0].length);
-            } else if (cleanSr.length >= 3) {
-                const first = cleanSr.split(/\s+/)[0];
-                const stem = first.length >= 5 ? first.slice(0, 4) : first.slice(0, 3);
-                const stemM = word.example_sr.match(new RegExp('\\b' + esc(stem) + '[a-zA-ZčćžšđČĆŽŠĐ]*\\b', 'i'));
-                if (stemM) {
-                    srAnswer = stemM[0];
-                    srBlankSentence = word.example_sr.slice(0, stemM.index) + '____' + word.example_sr.slice(stemM.index + stemM[0].length);
+        const findAndBlank = (sentence, rawToken, allowEnToStrip = false) => {
+            if (!sentence || !rawToken) return null;
+            const parts = String(rawToken).split('/').map(p => cleanStr(p)).filter(Boolean);
+            const candidates = [];
+            for (const p of parts) {
+                candidates.push(p);
+                if (allowEnToStrip && /^to\s+/i.test(p)) {
+                    const bare = p.replace(/^to\s+/i, '').trim();
+                    if (bare) candidates.push(bare);
                 }
             }
-        }
-        if (!srBlankSentence) {
-            srBlankSentence = word.example_sr.replace(new RegExp('\\b' + esc(word.sr_lat) + '\\b', 'i'), '____');
-        }
-
-        // Extract English blank token & sentence
-        let enBlankSentence = null;
-        let enAnswer = word.en;
-        const cleanEn = cleanStr(word.en);
-        if (cleanEn) {
-            const exactM = word.example_en.match(new RegExp('\\b' + esc(cleanEn) + '\\b', 'i'));
-            if (exactM) {
-                enAnswer = exactM[0];
-                enBlankSentence = word.example_en.slice(0, exactM.index) + '____' + word.example_en.slice(exactM.index + exactM[0].length);
-            } else if (cleanEn.length >= 3) {
-                const first = cleanEn.split(/\s+/)[0];
-                const stem = first.length >= 5 ? first.slice(0, 4) : first.slice(0, 3);
-                const stemM = word.example_en.match(new RegExp('\\b' + esc(stem) + '[a-zA-Z]*\\b', 'i'));
-                if (stemM) {
-                    enAnswer = stemM[0];
-                    enBlankSentence = word.example_en.slice(0, stemM.index) + '____' + word.example_en.slice(stemM.index + stemM[0].length);
+            // Prefer exact match across all candidates first
+            for (const cand of candidates) {
+                const exactRe = new RegExp(`(^|${NOT_WORD})(${esc(cand)})(?=$|${NOT_WORD})`, 'i');
+                const m = sentence.match(exactRe);
+                if (m) {
+                    const start = m.index + m[1].length;
+                    return {
+                        answer: m[2],
+                        sentence: sentence.slice(0, start) + '____' + sentence.slice(start + m[2].length)
+                    };
                 }
             }
+            // Then stem-aware match (handles Serbian cases & English verb endings, including č, ć, ž, š, đ)
+            for (const cand of candidates) {
+                const first = cand.split(/\s+/)[0];
+                if (!first || first.length < 3) continue;
+                const stem = first.length >= 5 ? first.slice(0, 4) : first.slice(0, 3);
+                const stemRe = new RegExp(`(^|${NOT_WORD})(${esc(stem)}[${WORD_CHARS}]*)(?=$|${NOT_WORD})`, 'i');
+                const m = sentence.match(stemRe);
+                if (m) {
+                    const start = m.index + m[1].length;
+                    return {
+                        answer: m[2],
+                        sentence: sentence.slice(0, start) + '____' + sentence.slice(start + m[2].length)
+                    };
+                }
+            }
+            return null;
+        };
+
+        const srRes = findAndBlank(word.example_sr, word.sr_lat, false);
+        const enRes = findAndBlank(word.example_en, word.en, true);
+
+        // Hard safety gate: never return a broken fill-in-the-blank question missing ____ on either side
+        if (!srRes || !enRes || !srRes.sentence.includes('____') || !enRes.sentence.includes('____')) {
+            return null;
         }
-        if (!enBlankSentence) {
-            enBlankSentence = word.example_en.replace(new RegExp('\\b' + esc(word.en) + '\\b', 'i'), '____');
-        }
+
+        const srBlankSentence = srRes.sentence;
+        const srAnswer = srRes.answer;
+        const enBlankSentence = enRes.sentence;
+        const enAnswer = enRes.answer;
 
         // EN to SR: Show English sentence, show Serbian sentence with target word blanked out
         // E.g., "I have one car" -> "Imam ____ auto", user types "jedan"
@@ -654,7 +681,7 @@ const QuestionEngine = {
             return sx - sy;
         });
 
-        return weakSorted.concat(unseenSorted, masteredSorted).slice(0, count);
+        return this._dedupeWords(weakSorted.concat(unseenSorted, masteredSorted)).slice(0, count);
     },
 
     // Generates a set of questions for a category, mixing types based on mode:
@@ -841,7 +868,7 @@ const QuestionEngine = {
         const topMistakes = allWords.slice(0, Math.min(6, allWords.length));
         const remaining = this.shuffle(allWords.slice(topMistakes.length));
         
-        let selectedWords = topMistakes.concat(remaining).slice(0, count);
+        let selectedWords = this._dedupeWords(topMistakes.concat(remaining)).slice(0, count);
         selectedWords = this.shuffle(selectedWords);
 
         const lessonQuestions = selectedWords.map((word) => {
@@ -904,7 +931,7 @@ const QuestionEngine = {
 
         const selectedIds = mistakeIds.slice(0, count);
         
-        let selectedWords = allWords.filter(w => selectedIds.includes(w.id));
+        let selectedWords = this._dedupeWords(allWords.filter(w => selectedIds.includes(w.id)));
         selectedWords = this.shuffle(selectedWords);
 
         const lessonQuestions = selectedWords.map((word) => {

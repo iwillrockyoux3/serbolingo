@@ -531,7 +531,7 @@ Respond ONLY with valid raw JSON (no markdown fences) matching this exact schema
         }
     };
 
-    const startListening = () => {
+    const startListening = (_langOverride = null) => {
         if (!_session) return;
         const cfg = getLangConfig();
         const SpeechRec = (typeof window !== 'undefined') && (window.SpeechRecognition || window.webkitSpeechRecognition);
@@ -552,6 +552,7 @@ Respond ONLY with valid raw JSON (no markdown fences) matching this exact schema
         stopListening();
 
         const myToken = _turnToken;
+        const micLang = _langOverride || cfg.micLang;
         _session.phase = 'listening';
         _session.interim = '';
         updateStatusUI();
@@ -559,11 +560,13 @@ Respond ONLY with valid raw JSON (no markdown fences) matching this exact schema
         try {
             const rec = new SpeechRec();
             _recognition = rec;
-            rec.lang = cfg.micLang;
+            rec.lang = micLang;
+            rec.continuous = false;
             rec.interimResults = true;
             rec.maxAlternatives = 1;
 
             let gotFinal = false;
+            let retryingLang = false;
 
             rec.onresult = (event) => {
                 if (!_session || myToken !== _turnToken) return;
@@ -592,21 +595,53 @@ Respond ONLY with valid raw JSON (no markdown fences) matching this exact schema
 
             rec.onerror = (ev) => {
                 if (!_session || myToken !== _turnToken) return;
+                const errCode = (ev && ev.error) ? ev.error : 'unknown';
+                if (errCode === 'language-not-supported' && micLang === 'sr-RS' && !_langOverride) {
+                    retryingLang = true;
+                    _recognition = null;
+                    startListening('sr');
+                    return;
+                }
                 _recognition = null;
                 _session.phase = 'idle';
-                if (ev && ev.error === 'not-allowed') {
+                if (errCode === 'aborted') {
+                    renderModal();
+                    return;
+                }
+                let toastMsg = '';
+                if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
                     _showKeyboard = true;
-                    if (window.app && window.app.showToast) {
-                        window.app.showToast(
-                            cfg.isSrUi ? '🎤 Dozvoli mikrofon ili koristi tastaturu ispod.' : '🎤 Allow mic permission or use keyboard below.',
-                            'warning'
-                        );
-                    }
+                    toastMsg = cfg.isSrUi
+                        ? '🎤 Dozvola za mikrofon je blokirana — dozvoli mikrofon ili koristi tastaturu ispod.'
+                        : '🎤 Mic permission blocked — allow microphone or use the keyboard below.';
+                } else if (errCode === 'audio-capture') {
+                    _showKeyboard = true;
+                    toastMsg = cfg.isSrUi
+                        ? '🎤 Mikrofon nije pronađen ili ga druga aplikacija koristi.'
+                        : '🎤 No microphone found or another app is using it.';
+                } else if (errCode === 'network') {
+                    _showKeyboard = true;
+                    toastMsg = cfg.isSrUi
+                        ? '🎤 Govor traži internet ili ga pregledač blokira (probaj Chrome ili tastaturu).'
+                        : '🎤 Speech mic needs internet or is blocked by this browser (try Chrome or keyboard).';
+                } else if (errCode === 'no-speech') {
+                    toastMsg = cfg.isSrUi
+                        ? '🎤 Nisam čuo glas — pričaj malo glasnije i probaj ponovo.'
+                        : '🎤 No voice heard — try speaking a bit louder.';
+                } else if (errCode === 'language-not-supported') {
+                    _showKeyboard = true;
+                    toastMsg = cfg.isSrUi
+                        ? '🎤 Pregledač ne podržava srpski govor — koristi tastaturu ispod.'
+                        : '🎤 Browser does not support Serbian speech — use keyboard below.';
+                }
+                if (toastMsg && window.app && window.app.showToast) {
+                    window.app.showToast(toastMsg, 'warning');
                 }
                 renderModal();
             };
 
             rec.onend = () => {
+                if (retryingLang) return;
                 if (_recognition === rec) _recognition = null;
                 if (_session && myToken === _turnToken && _session.phase === 'listening') {
                     const residual = (_session.interim || '').trim();
@@ -627,6 +662,12 @@ Respond ONLY with valid raw JSON (no markdown fences) matching this exact schema
             _recognition = null;
             _session.phase = 'idle';
             _showKeyboard = true;
+            if (window.app && window.app.showToast) {
+                window.app.showToast(
+                    cfg.isSrUi ? '🎤 Mikrofon nije mogao da se pokrene — probaj tastaturu ispod.' : '🎤 Could not start microphone — use keyboard below.',
+                    'warning'
+                );
+            }
             renderModal();
         }
     };

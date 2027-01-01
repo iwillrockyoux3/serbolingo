@@ -1551,9 +1551,21 @@ const app = {
         if (Array.isArray(extra)) extra.forEach(add);
         return out;
     },
-    evaluateAcceptedAnswer: (userStr, acceptedList, allowFuzzy = false) => {
+    evaluateAcceptedAnswer: (userStr, acceptedList, allowFuzzy = false, strictExact = false) => {
         const list = Array.isArray(acceptedList) ? acceptedList.filter(v => typeof v === 'string' && v.trim()) : [];
         if (!userStr || typeof userStr !== 'string' || !list.length) {
+            return { isCorrect: false, matched: null, exactCase: false, usedAlternate: false };
+        }
+        if (strictExact) {
+            const uExact = userStr.trim().toLowerCase().replace(/\s+/g, ' ');
+            if (!uExact) return { isCorrect: false, matched: null, exactCase: false, usedAlternate: false };
+            const pExact = list[0].trim().toLowerCase().replace(/\s+/g, ' ');
+            for (const cand of list) {
+                const cExact = cand.trim().toLowerCase().replace(/\s+/g, ' ');
+                if (uExact === cExact) {
+                    return { isCorrect: true, matched: cand, exactCase: true, usedAlternate: cExact !== pExact };
+                }
+            }
             return { isCorrect: false, matched: null, exactCase: false, usedAlternate: false };
         }
         const cleanRaw = (s) => s.trim().toLowerCase().replace(/[.,?!]+$/g, '').replace(/\s+/g, ' ').trim();
@@ -2127,6 +2139,7 @@ const app = {
     },
     getActiveQuestion: () => (ACTIVE_LESSON && ACTIVE_LESSON[state.currentLessonIndex]) ? ACTIVE_LESSON[state.currentLessonIndex] : null,
     renderQuestion: () => {
+        if (typeof app.stopMicRecognition === 'function') app.stopMicRecognition();
         if (typeof GrammarEngine !== 'undefined') {
             if (GrammarEngine.setAnswered) GrammarEngine.setAnswered(false);
             if (GrammarEngine.hideTooltip) GrammarEngine.hideTooltip();
@@ -2770,6 +2783,7 @@ const app = {
     },
     // --- ACCESSIBILITY & QUIET-MODE SAFETY VALVES ---
     skipSpeakingForSession: () => {
+        if (typeof app.stopMicRecognition === 'function') app.stopMicRecognition();
         state.cantSpeak = true;
         const isSr = state.settings.learningDirection === 'sr_to_en';
         app.showToast(isSr ? 'Govorne vežbe isključene za ovu sesiju.' : 'Speaking exercises skipped for this session.', 'info');
@@ -3497,78 +3511,234 @@ const app = {
             console.error("fallbackSpeech error:", e);
         }
     },
-    startMicRecognition: (targetLang = 'en-US') => {
+    stopMicRecognition: (keepTranscript = false) => {
+        app._micListening = false;
+        const rec = app.activeRecognition;
+        app.activeRecognition = null;
+        if (rec) {
+            try {
+                if (!keepTranscript) {
+                    rec.onresult = null;
+                    rec.onerror = null;
+                    rec.onspeechend = null;
+                    rec.onend = null;
+                    if (typeof rec.abort === 'function') rec.abort();
+                    else rec.stop();
+                } else {
+                    rec.stop();
+                }
+            } catch (e) {}
+        }
+        const micBtn = document.getElementById('mic-btn');
+        if (micBtn) micBtn.classList.remove('animate-pulse', 'bg-red-100', 'dark:bg-red-900', 'border-red-400', 'text-red-500');
+    },
+    startMicRecognition: (targetLang = 'en-US', _isRetry = false) => {
+        const isSrUi = !!(state && state.settings && state.settings.learningDirection === 'sr_to_en');
         const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const label = document.getElementById('transcription-label');
+        const textEl = document.getElementById('transcription-text');
+        const micBtn = document.getElementById('mic-btn');
+
+        const setStatus = (heading, msg) => {
+            if (label) {
+                label.innerText = heading;
+                label.classList.remove('hidden');
+            }
+            if (textEl) textEl.innerText = msg;
+        };
+
         if (!SpeechRecognition) {
-            alert("Vaš pretraživač ne podržava prepoznavanje govora. / Your browser does not support speech recognition.");
+            const msg = isSrUi
+                ? 'Vaš pregledač ne podržava mikrofon — probajte Chrome ili dugme Preskoči.'
+                : 'Your browser does not support speech recognition — try Chrome or tap Skip.';
+            setStatus(isSrUi ? 'Napomena:' : 'Note:', msg);
+            if (app.showToast) app.showToast(msg, 'warning');
             return;
         }
 
-        // Stop any existing recognition instance to prevent duplicates
-        if (app.activeRecognition) {
-            try { app.activeRecognition.stop(); } catch(e) {}
+        // Toggle off cleanly if user taps the mic button while already listening
+        if (app.activeRecognition && app._micListening && !_isRetry) {
+            app.stopMicRecognition(true);
+            return;
         }
+
+        // Stop any lingering recognition instance before opening a new one
+        if (app.activeRecognition) {
+            app.stopMicRecognition(false);
+        }
+
+        // Stop any active TTS/audio playback so phones & Bluetooth headsets release the mic cleanly
+        try {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            if (state && state.currentAudioSource) {
+                try { state.currentAudioSource.stop(); } catch (e) {}
+                state.currentAudioSource = null;
+            }
+            if (state && state.currentAudio) {
+                state.currentAudio.onended = null;
+                state.currentAudio.onerror = null;
+                state.currentAudio.pause();
+                state.currentAudio = null;
+            }
+        } catch (e) {}
 
         const recognition = new SpeechRecognition();
         app.activeRecognition = recognition;
-        
+        app._micListening = true;
+
         recognition.lang = targetLang;
-        recognition.interimResults = false;
+        recognition.continuous = false;
+        recognition.interimResults = true;
         recognition.maxAlternatives = 1;
 
-        const micBtn = document.getElementById('mic-btn');
+        let gotFinal = false;
+        let lastTranscript = '';
+        let hasError = false;
+        let retryingLang = false;
+
+        const cleanTranscript = (raw) => {
+            let t = String(raw || '').trim();
+            const words = t.split(/\s+/);
+            if (words.length === 2 && words[0].toLowerCase() === words[1].toLowerCase()) {
+                t = words[0]; // "jabuka jabuka" -> "jabuka"
+            }
+            return t;
+        };
+
+        const commitTranscript = (raw) => {
+            const transcript = cleanTranscript(raw);
+            if (!transcript) return;
+            setStatus(isSrUi ? 'Rekli ste:' : 'You said:', transcript);
+            state.userSelection = transcript;
+            app.enableCheckBtn();
+        };
+
         const resetMicUI = () => {
+            if (app.activeRecognition === recognition) {
+                app.activeRecognition = null;
+                app._micListening = false;
+            }
             if (micBtn) micBtn.classList.remove('animate-pulse', 'bg-red-100', 'dark:bg-red-900', 'border-red-400', 'text-red-500');
         };
 
         if (micBtn) micBtn.classList.add('animate-pulse', 'bg-red-100', 'dark:bg-red-900', 'border-red-400', 'text-red-500');
+        setStatus(isSrUi ? 'Slušam...' : 'Listening...', isSrUi ? '🎙️ Pričaj sada...' : '🎙️ Speak now...');
 
-        try {
-            recognition.start();
-        } catch(e) {
-            console.error("Speech recognition already started", e);
-            resetMicUI();
-        }
+        recognition.onstart = () => {
+            if (app.activeRecognition !== recognition) return;
+            app._micListening = true;
+            if (micBtn) micBtn.classList.add('animate-pulse', 'bg-red-100', 'dark:bg-red-900', 'border-red-400', 'text-red-500');
+            setStatus(isSrUi ? 'Slušam...' : 'Listening...', isSrUi ? '🎙️ Pričaj sada...' : '🎙️ Speak now...');
+        };
 
         recognition.onresult = (event) => {
-            let transcript = event.results[0][0].transcript.trim();
-            
-            // Fix double-word bug if user repeats themselves out of impatience
-            const words = transcript.split(' ');
-            if (words.length === 2 && words[0].toLowerCase() === words[1].toLowerCase()) {
-                transcript = words[0]; // "jabuka jabuka" -> "jabuka"
+            if (app.activeRecognition !== recognition) return;
+            let interimText = '';
+            let finalText = '';
+            for (let i = 0; i < event.results.length; i++) {
+                const res = event.results[i];
+                const chunk = (res && res[0] && res[0].transcript) ? res[0].transcript : '';
+                if (res.isFinal) finalText += chunk + ' ';
+                else interimText += chunk + ' ';
             }
-            
-            const label = document.getElementById('transcription-label');
-            if (label) label.classList.remove('hidden');
-            
-            const textEl = document.getElementById('transcription-text');
-            if (textEl) textEl.innerText = transcript;
-            
-            state.userSelection = transcript;
-            app.enableCheckBtn();
-            resetMicUI();
+            const live = cleanTranscript(finalText || interimText);
+            if (live) {
+                lastTranscript = live;
+                setStatus(isSrUi ? 'Čujem:' : 'Hearing:', live);
+            }
+            if (finalText.trim() && !gotFinal) {
+                gotFinal = true;
+                commitTranscript(finalText);
+                resetMicUI();
+                try { recognition.stop(); } catch (e) {}
+            }
         };
 
         recognition.onerror = (event) => {
-            console.error("Speech recognition error:", event.error);
-            resetMicUI();
-            if (event.error === 'not-allowed') {
-                alert("Please allow microphone permissions in your browser to use speaking lessons.");
+            const errCode = (event && event.error) ? event.error : 'unknown';
+            console.error('Speech recognition error:', errCode);
+
+            if (errCode === 'language-not-supported' && targetLang === 'sr-RS' && !_isRetry) {
+                retryingLang = true;
+                hasError = true;
+                resetMicUI();
+                app.startMicRecognition('sr', true);
+                return;
             }
+
+            if (errCode === 'aborted') {
+                hasError = true;
+                resetMicUI();
+                return;
+            }
+
+            hasError = true;
+            resetMicUI();
+
+            let msg = isSrUi
+                ? 'Mikrofon nije uspeo da snimi glas — probaj ponovo ili dodirni Preskoči.'
+                : 'Microphone could not capture speech — try again or tap Skip.';
+            if (errCode === 'not-allowed' || errCode === 'service-not-allowed') {
+                msg = isSrUi
+                    ? 'Dozvola za mikrofon je blokirana. Klikni ikonicu pored adrese sajta i dozvoli mikrofon.'
+                    : 'Microphone permission is blocked. Tap the lock/site icon next to the URL and allow Microphone.';
+            } else if (errCode === 'audio-capture') {
+                msg = isSrUi
+                    ? 'Mikrofon nije pronađen ili ga koristi druga aplikacija.'
+                    : 'No microphone was found, or another app is using it.';
+            } else if (errCode === 'no-speech') {
+                msg = isSrUi
+                    ? 'Nisam čuo glas — pričaj malo glasnije ili bliže mikrofonu.'
+                    : 'No speech detected — try speaking a bit louder or closer to the mic.';
+            } else if (errCode === 'network') {
+                msg = isSrUi
+                    ? 'Prepoznavanje govora traži internet konekciju ili ga pregledač blokira (probaj Chrome).'
+                    : 'Speech recognition needs an internet connection or is blocked by this browser (try Chrome).';
+            } else if (errCode === 'language-not-supported') {
+                msg = isSrUi
+                    ? 'Ovaj pregledač ne podržava srpski govor za mikrofon — probaj Chrome ili Preskoči.'
+                    : 'This browser does not support Serbian speech recognition — try Chrome or tap Skip.';
+            }
+
+            setStatus(isSrUi ? 'Greška mikrofona:' : 'Mic issue:', msg);
+            if (app.showToast && errCode !== 'no-speech') app.showToast(msg, 'warning');
         };
 
         recognition.onspeechend = () => {
-            recognition.stop();
-            resetMicUI();
+            if (app.activeRecognition !== recognition || gotFinal || hasError) return;
+            setStatus(isSrUi ? 'Obrađujem...' : 'Processing...', lastTranscript || '⏳ ...');
         };
-        
+
         recognition.onend = () => {
+            if (retryingLang) return;
+            const wasActive = (app.activeRecognition === recognition);
             resetMicUI();
+            if (!gotFinal && lastTranscript && !hasError) {
+                gotFinal = true;
+                commitTranscript(lastTranscript);
+            } else if (wasActive && !gotFinal && !lastTranscript && !hasError) {
+                setStatus(
+                    isSrUi ? 'Nisam čuo glas:' : 'Nothing heard:',
+                    isSrUi ? 'Dodirni mikrofon i probaj ponovo.' : 'Tap the mic and try again.'
+                );
+            }
         };
+
+        try {
+            recognition.start();
+        } catch (e) {
+            console.error('Speech recognition start error:', e);
+            hasError = true;
+            resetMicUI();
+            setStatus(
+                isSrUi ? 'Greška mikrofona:' : 'Mic issue:',
+                isSrUi ? 'Mikrofon se nije pokrenuo — probaj ponovo.' : 'Microphone could not start — please tap again.'
+            );
+        }
     },
     checkAnswer: () => {
         try {
+            if (typeof app.stopMicRecognition === 'function') app.stopMicRecognition();
             const l = ACTIVE_LESSON[state.currentLessonIndex];
             let isC = false;
             let evalResult = { isCorrect: false, matched: null, exactCase: true, usedAlternate: false };
@@ -3597,15 +3767,16 @@ const app = {
                     document.querySelectorAll('.option-btn').forEach(btn => {
                         const wasSelected = btn.classList.contains('selected');
                         btn.disabled = true;
-                        btn.classList.remove('selected', 'bg-white', 'dark:bg-slate-800', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200');
-                        btn.classList.add('opacity-50', 'cursor-not-allowed');
+                        btn.classList.remove('selected', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500');
                         const btnOpt = btn.getAttribute('data-option');
                         if (btnOpt === l.targetLetter.upper) {
-                            btn.classList.remove('opacity-50');
-                            btn.classList.add('option-correct', 'bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300');
+                            btn.classList.remove('bg-white', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200', 'opacity-60');
+                            btn.classList.add('option-correct', 'bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300', 'cursor-not-allowed');
                         } else if (wasSelected && !isC) {
-                            btn.classList.remove('opacity-50');
-                            btn.classList.add('option-wrong', 'bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300');
+                            btn.classList.remove('bg-white', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200', 'opacity-60');
+                            btn.classList.add('option-wrong', 'bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300', 'cursor-not-allowed');
+                        } else {
+                            btn.classList.add('opacity-60', 'cursor-not-allowed');
                         }
                     });
                 }
@@ -3719,45 +3890,47 @@ const app = {
                 // Disable the bank
                 document.querySelectorAll('#punc-bank button').forEach(b => b.disabled = true);
             } else if (l.type === 'picture_choice' || l.type === 'listening' || l.type === 'dialogue') {
-                // These all use selectOption, supporting accepted alternates when defined
+                // Clicked option buttons must match exact accepted text (preserving diacritics & punctuation)
                 const isSrToEn = state.settings.learningDirection === 'sr_to_en';
                 const acceptedList = app.getAcceptedAnswers(l, isSrToEn);
-                evalResult = app.evaluateAcceptedAnswer(state.userSelection || "", acceptedList, false);
+                evalResult = app.evaluateAcceptedAnswer(state.userSelection || "", acceptedList, false, true);
                 isC = evalResult.isCorrect;
-                // Lock and highlight all option buttons
+                // Lock and highlight all option buttons (keep untouched distractor borders intact)
                 document.querySelectorAll('.option-btn').forEach(btn => {
                     const wasSelected = btn.classList.contains('selected');
                     btn.disabled = true;
-                    btn.classList.remove('selected', 'bg-white', 'dark:bg-slate-800', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200');
-                    btn.classList.add('opacity-50', 'cursor-not-allowed');
-                    // Highlight accepted answer(s) green
+                    btn.classList.remove('selected', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500');
                     const btnText = btn.getAttribute('data-option') || btn.innerText.replace(/^💬\s*/, '').trim();
-                    if (app.evaluateAcceptedAnswer(btnText, acceptedList, false).isCorrect) {
-                        btn.classList.remove('opacity-50');
-                        btn.classList.add('option-correct', 'bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300');
+                    if (app.evaluateAcceptedAnswer(btnText, acceptedList, false, true).isCorrect) {
+                        btn.classList.remove('bg-white', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200', 'opacity-60');
+                        btn.classList.add('option-correct', 'bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300', 'cursor-not-allowed');
                     } else if (wasSelected && !isC) {
-                        btn.classList.remove('opacity-50');
-                        btn.classList.add('option-wrong', 'bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300');
+                        btn.classList.remove('bg-white', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200', 'opacity-60');
+                        btn.classList.add('option-wrong', 'bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300', 'cursor-not-allowed');
+                    } else {
+                        btn.classList.add('opacity-60', 'cursor-not-allowed');
                     }
                 });
             } else {
                 const isSrToEn = state.settings.learningDirection === 'sr_to_en';
                 const acceptedList = app.getAcceptedAnswers(l, isSrToEn);
-                evalResult = app.evaluateAcceptedAnswer(state.userSelection || "", acceptedList, true);
+                // Clicked MCQ options must match exact accepted text (no fuzzy Levenshtein cross-matching!)
+                evalResult = app.evaluateAcceptedAnswer(state.userSelection || "", acceptedList, false, true);
                 isC = evalResult.isCorrect;
-                // Lock answers for multiple choice
+                // Lock answers for multiple choice (keep untouched distractor borders intact)
                 document.querySelectorAll('.option-btn').forEach(btn => {
                     const wasSelected = btn.classList.contains('selected');
                     btn.disabled = true;
-                    btn.classList.remove('selected', 'bg-white', 'dark:bg-slate-800', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200');
-                    btn.classList.add('opacity-50', 'cursor-not-allowed');
+                    btn.classList.remove('selected', 'bg-blue-50', 'border-blue-400', 'dark:bg-blue-900', 'dark:border-blue-500');
                     const btnText = btn.getAttribute('data-option') || btn.innerText.replace(/^💬\s*/, '').trim();
-                    if (app.evaluateAcceptedAnswer(btnText, acceptedList, true).isCorrect) {
-                        btn.classList.remove('opacity-50');
-                        btn.classList.add('option-correct', 'bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300');
+                    if (app.evaluateAcceptedAnswer(btnText, acceptedList, false, true).isCorrect) {
+                        btn.classList.remove('bg-white', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200', 'opacity-60');
+                        btn.classList.add('option-correct', 'bg-green-100', 'border-green-500', 'text-green-700', 'dark:bg-green-900', 'dark:border-green-500', 'dark:text-green-300', 'cursor-not-allowed');
                     } else if (wasSelected && !isC) {
-                        btn.classList.remove('opacity-50');
-                        btn.classList.add('option-wrong', 'bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300');
+                        btn.classList.remove('bg-white', 'dark:bg-slate-800', 'border-slate-200', 'dark:border-slate-700', 'text-slate-700', 'dark:text-slate-200', 'opacity-60');
+                        btn.classList.add('option-wrong', 'bg-red-100', 'border-red-500', 'text-red-700', 'dark:bg-red-900', 'dark:border-red-500', 'dark:text-red-300', 'cursor-not-allowed');
+                    } else {
+                        btn.classList.add('opacity-60', 'cursor-not-allowed');
                     }
                 });
             }
@@ -3900,7 +4073,7 @@ const app = {
             let matchedAlternate = null;
             if (isC && state.userSelection && typeof state.userSelection === 'string' && displayCorrect) {
                 const acceptedList = app.getAcceptedAnswers(l, isSrToEn);
-                if (acceptedList.length > 0 && (l.type === 'speaking' || l.type === 'fill_blank' || l.type === 'picture_choice' || l.type === 'listening' || l.type === 'dialogue' || l.type === 'multiple_choice' || !l.type)) {
+                if (acceptedList.length > 0 && (l.type === 'speaking' || l.type === 'fill_blank')) {
                     const checkRes = (evalResult && evalResult.matched) ? evalResult : app.evaluateAcceptedAnswer(state.userSelection, acceptedList, true);
                     if (checkRes.matched) {
                         if (!checkRes.exactCase) {
@@ -3909,6 +4082,10 @@ const app = {
                         } else if (checkRes.usedAlternate) {
                             matchedAlternate = checkRes.matched;
                         }
+                    }
+                } else if (acceptedList.length > 0 && (l.type === 'picture_choice' || l.type === 'listening' || l.type === 'dialogue' || l.type === 'multiple_choice' || !l.type)) {
+                    if (evalResult && evalResult.usedAlternate) {
+                        matchedAlternate = evalResult.matched;
                     }
                 } else {
                     const uRaw = state.userSelection.trim();
@@ -3985,6 +4162,7 @@ const app = {
         }
     },
     nextQuestion: () => {
+        if (typeof app.stopMicRecognition === 'function') app.stopMicRecognition();
         if (window.HealthEngine && typeof window.HealthEngine.getHp === 'function' && window.HealthEngine.getHp() <= 0 && !window.HealthEngine.isDamageImmune()) {
             window.HealthEngine.openGameOver();
             return;
@@ -4001,6 +4179,7 @@ const app = {
         }
     },
     finishLesson: () => {
+        if (typeof app.stopMicRecognition === 'function') app.stopMicRecognition();
         if (window.HealthEngine && typeof window.HealthEngine.stopHeartbeat === 'function') {
             window.HealthEngine.stopHeartbeat();
         }
@@ -5631,6 +5810,7 @@ const app = {
             GrammarEngine.hideTooltip();
         }
         if (confirm(t('lesson_quit'))) {
+            if (typeof app.stopMicRecognition === 'function') app.stopMicRecognition();
             if (window.HealthEngine && typeof window.HealthEngine.stopHeartbeat === 'function') {
                 window.HealthEngine.stopHeartbeat();
             }
@@ -6070,7 +6250,7 @@ CRITICAL CONSTRAINTS:
             if (window.sessionStorage) {
                 try { sessionStorage.clear(); } catch(e){}
             }
-            localStorage.setItem('serbolingo_app_version', '33');
+            localStorage.setItem('serbolingo_app_version', '38');
             // Force bypass of Chrome mobile HTTP disk cache via timestamped redirect
             const freshUrl = window.location.origin + window.location.pathname + '?_hard=' + Date.now();
             window.location.replace(freshUrl);

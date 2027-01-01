@@ -553,7 +553,7 @@ window.ImmersionClips = (() => {
         }
     }
 
-    function practiceShadowing() {
+    function practiceShadowing(_langOverride) {
         const clip = filteredClips[currentIndex];
         if (!clip) return;
 
@@ -569,37 +569,81 @@ window.ImmersionClips = (() => {
             return;
         }
 
+        // Stop active speech/audio before starting microphone
+        try {
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+            if (typeof state !== 'undefined' && state.currentAudio) {
+                state.currentAudio.pause();
+                state.currentAudio = null;
+            }
+        } catch (e) {}
+
         micBtn.innerHTML = '<span>🔴</span> <span>Slušam te... Govori!</span>';
         micBtn.classList.add('bg-red-500', 'animate-pulse');
 
         try {
             const recognition = new SpeechRecognition();
-            recognition.lang = 'sr-RS';
-            recognition.interimResults = false;
+            const micLang = _langOverride || 'sr-RS';
+            recognition.lang = micLang;
+            recognition.continuous = false;
+            recognition.interimResults = true;
             recognition.maxAlternatives = 1;
+            let gotFinal = false;
+            let lastHeard = '';
+            let retrying = false;
 
-            recognition.onresult = (event) => {
-                const userSpeech = event.results[0][0].transcript;
+            const resetBtn = () => {
                 micBtn.innerHTML = '<span>🎙️</span> <span>Vežbaj Shadowing</span>';
                 micBtn.classList.remove('bg-red-500', 'animate-pulse');
+            };
 
-                if (window.TouchHaptics) TouchHaptics.vibrate('celebrate');
-                if (window.app && window.app.showToast) {
-                    window.app.showToast(`👏 Rekli ste: "${userSpeech}" — Bravo za hrabrost!`, 'success');
+            recognition.onresult = (event) => {
+                let text = '';
+                let isFinal = false;
+                for (let i = 0; i < event.results.length; i++) {
+                    if (event.results[i][0]) text += event.results[i][0].transcript + ' ';
+                    if (event.results[i].isFinal) isFinal = true;
+                }
+                lastHeard = text.trim();
+                if (isFinal && lastHeard && !gotFinal) {
+                    gotFinal = true;
+                    resetBtn();
+                    if (window.TouchHaptics) TouchHaptics.vibrate('celebrate');
+                    if (window.app && window.app.showToast) {
+                        window.app.showToast(`👏 Rekli ste: "${lastHeard}" — Bravo za hrabrost!`, 'success');
+                    }
+                    try { recognition.stop(); } catch (e) {}
                 }
             };
 
-            recognition.onerror = () => {
-                micBtn.innerHTML = '<span>🎙️</span> <span>Vežbaj Shadowing</span>';
-                micBtn.classList.remove('bg-red-500', 'animate-pulse');
+            recognition.onerror = (event) => {
+                const code = (event && event.error) ? event.error : 'unknown';
+                if (code === 'language-not-supported' && micLang === 'sr-RS' && !_langOverride) {
+                    retrying = true;
+                    practiceShadowing('sr');
+                    return;
+                }
+                resetBtn();
+                if (code === 'aborted') return;
                 if (window.app && window.app.showToast) {
-                    window.app.showToast('Nismo čuli jasno, probaj ponovo!', 'info');
+                    let msg = 'Nismo čuli jasno, probaj ponovo!';
+                    if (code === 'not-allowed' || code === 'service-not-allowed') msg = 'Dozvola za mikrofon je blokirana u pregledaču.';
+                    else if (code === 'audio-capture') msg = 'Mikrofon nije pronađen ili je zauzet.';
+                    else if (code === 'network') msg = 'Govor traži internet ili ga pregledač blokira (probaj Chrome).';
+                    window.app.showToast(msg, 'warning');
                 }
             };
 
             recognition.onend = () => {
-                micBtn.innerHTML = '<span>🎙️</span> <span>Vežbaj Shadowing</span>';
-                micBtn.classList.remove('bg-red-500', 'animate-pulse');
+                if (retrying) return;
+                resetBtn();
+                if (!gotFinal && lastHeard) {
+                    gotFinal = true;
+                    if (window.TouchHaptics) TouchHaptics.vibrate('celebrate');
+                    if (window.app && window.app.showToast) {
+                        window.app.showToast(`👏 Rekli ste: "${lastHeard}" — Bravo za hrabrost!`, 'success');
+                    }
+                }
             };
 
             recognition.start();
